@@ -1,0 +1,232 @@
+namespace Randomizer.Roms;
+
+/// <summary>
+/// The staff roll of the two randomizers' ROMs, their contributors with it: each line's number and text, its first sign
+/// the letters' ("~" yellow, "^" red, "#" big ones, else green). A line of the statistics leaves room for its number.
+/// </summary>
+internal static class CreditLines
+{
+    /// <summary>The site's.</summary>
+    public const string Alttpr = """
+        001 ~ORIGINAL GAME STAFF
+        004 EXECUTIVE PRODUCER
+        006 #HIROSHI YAMAUCHI
+        010 ~PRODUCER
+        012 #SHIGERU MIYAMOTO
+        016 ^DIRECTOR
+        018 #TAKASHI TEZUKA
+        022 SCRIPT WRITER
+        024 #KENSUKE TANABE
+        028 ~ASSISTANT DIRECTORS
+        030 #YASUHISA YAMAMURA
+        033 #YOICHI YAMADA
+        037 SCREEN GRAPHICS DESIGNERS
+        040 ~OBJECT DESIGNERS
+        042 #SOICHIRO TOMITA
+        045 #TAKAYA IMAMURA
+        049 ~BACK GROUND DESIGNERS
+        051 #MASANAO ARIMOTO
+        054 #TSUYOSHI WATANABE
+        058 ^PROGRAM DIRECTOR
+        060 #TOSHIHIKO NAKAGO
+        064 ~MAIN PROGRAMMER
+        066 #YASUNARI SOEJIMA
+        070 OBJECT PROGRAMMER
+        072 #KAZUAKI MORITA
+        076 ~PROGRAMMERS
+        078 #TATSUO NISHIYAMA
+        081 #YUICHI YAMAMOTO
+        084 #YOSHIHIRO NOMOTO
+        087 #EIJI NOTO
+        090 #SATORU TAKAHATA
+        093 #TOSHIO IWAWAKI
+        096 #SHIGEHIRO KASAMATSU
+        099 #YASUNARI NISHIDA
+        103 ^SOUND COMPOSER
+        105 #KOJI KONDO
+        109 COORDINATORS
+        111 #KEIZO KATO
+        114 #TAKAO SHIMIZU
+        118 ~PRINTED ART WORK
+        120 #YOICHI KOTABE
+        123 #HIDEKI FUJII
+        126 #YOSHIAKI KOIZUMI
+        129 #YASUHIRO SAKAI
+        132 #TOMOAKI KUROUME
+        136 ^SPECIAL THANKS TO
+        138 #NOBUO OKAJIMA
+        141 #YASUNORI TAKETANI
+        144 #KIYOSHI KODA
+        147 #TAKAMITSU KUZUHARA
+        150 #HIRONOBU KAKUI
+        153 #SHIGEKI YAMASHIRO
+        160 ^RANDOMIZER CONTRIBUTORS
+        163 ~ITEM RANDOMIZER
+        165 #KATDEVSGAMES         VEETORP
+        168 #CHRISTOSOWEN       DESSYREQT
+        171 #SMALLHACKER           SYNACK
+        175 ENTRANCE RANDOMIZER
+        177 #AMAZINGAMPHAROS   LLCOOLDAVE
+        180 #KEVINCATHCART    CASSIDYMOEN
+        184 ~ENEMY RANDOMIZER
+        186 #ZARBY89              SOSUKE3
+        189 #ENDEROFGAMES
+        193 DOOR RANDOMIZER
+        195 #AERINON            COMPILING
+        199 ~FESTIVE RANDOMIZER
+        201 #KAN                    TOTAL
+        204 #CATOBAT            DINSAPHIR
+        208 SPRITE DEVELOPMENT
+        210 #         MATRETHEWEY
+        213 #FISH_WAFFLE64         IBAZLY
+        216 #ACHY                 ARTHEAU
+        219 #GLAN                 TWROXAS
+        222 #PLAGUEDONE         TARTHORON
+        226 ~YOUR SPRITE BY
+        231 MSU SUPPORT
+        233 #QWERTYMODO
+        237 ~PALETTE SHUFFLER
+        239 #NELSON AKA SWR
+        243 WEBSITE LOGO
+        245 #PLEASURE
+        249 ~PATREON SUPPORTERS
+        260 ^SPECIAL THANKS
+        262 #SUPERSKUJ          EVILASH25
+        265 #MYRAMONG             JOSHRTA
+        268 #WALKINGEYE     MATHONNAPKINS
+        271 #MICHAELK              FOUTON
+        274 #BONTA                EMOSARU
+        277 #PINKUS              YUZUHARA
+        280 #SAKURATSUBASA
+        283 #AND
+        286 #THE ALTTP RANDOMIZER COMMUNITY
+        290 COMMUNITY DISCORD
+        292 #HTTPS://ALTTPR.COM/DISCORD
+        303 ~THE IMPORTANT STUFF
+        307 TIME FOUND
+        310 #FIRST SWORD
+        313 #PEGASUS BOOTS
+        316 #FLUTE
+        319 #MIRROR
+        324 ~BOSS KILLS
+        327 #SWORDLESS                /13
+        330 #FIGHTER'S SWORD          /13
+        333 #MASTER SWORD             /13
+        336 #TEMPERED SWORD           /13
+        339 #GOLD SWORD               /13
+        343 ^GAME STATS
+        346 #DAMAGE TAKEN
+        349 #MAGIC USED
+        352 #BONKS
+        355 #SAVE AND QUITS
+        358 #DEATHS
+        361 #FAERIE REVIVALS
+        364 #TOTAL MENU TIME
+        367 #TOTAL LAG TIME
+        380 #COLLECTION RATE         /216
+        383 #TOTAL TIME
+        """;
+
+    /// <summary>Archipelago's.</summary>
+    public const string Archipelago = """
+        001 ~ORIGINAL GAME STAFF
+        005 EXECUTIVE PRODUCER
+        008 #HIROSHI YAMAUCHI
+        013 ~PRODUCER
+        016 #SHIGERU MIYAMOTO
+        020 ^DIRECTOR
+        023 #TAKASHI TEZUKA
+        027 SCRIPT WRITER
+        030 #KENSUKE TANABE
+        035 ~ASSISTANT DIRECTORS
+        038 #YASUHISA YAMAMURA
+        041 #YOICHI YAMADA
+        045 SCREEN GRAPHICS DESIGNERS
+        050 ~OBJECT DESIGNERS
+        053 #SOICHIRO TOMITA
+        056 #TAKAYA IMAMURA
+        061 ~BACK GROUND DESIGNERS
+        064 #MASANAO ARIMOTO
+        067 #TSUYOSHI WATANABE
+        071 ^PROGRAM DIRECTOR
+        074 #TOSHIHIKO NAKAGO
+        078 MAIN PROGRAMMER
+        081 #YASUNARI SOEJIMA
+        085 OBJECT PROGRAMMER
+        088 #KAZUAKI MORITA
+        093 ~PROGRAMMERS
+        096 #TATSUO NISHIYAMA
+        099 #YUICHI YAMAMOTO
+        102 #YOSHIHIRO NOMOTO
+        105 #EIJI NOTO
+        108 #SATORU TAKAHATA
+        111 #TOSHIO IWAWAKI
+        114 #SHIGEHIRO KASAMATSU
+        117 #YASUNARI NISHIDA
+        121 ^SOUND COMPOSER
+        124 #KOJI KONDO
+        128 COORDINATORS
+        131 #KEIZO KATO
+        134 #TAKAO SHIMIZU
+        139 ~PRINTED ART WORK
+        142 #YOICHI KOTABE
+        145 #HIDEKI FUJII
+        148 #YOSHIAKI KOIZUMI
+        151 #YASUHIRO SAKAI
+        154 #TOMOAKI KUROUME
+        158 ^SPECIAL THANKS TO
+        161 #NOBUO OKAJIMA
+        164 #YASUNORI TAKETANI
+        167 #KIYOSHI KODA
+        170 #TAKAMITSU KUZUHARA
+        173 #HIRONOBU KAKUI
+        176 #SHIGEKI YAMASHIRO
+        199 ^RANDOMIZER CONTRIBUTORS
+        204 ~ITEM RANDOMIZER
+        207 #KATDEVSGAMES         VEETORP
+        210 #CHRISTOSOWEN       DESSYREQT
+        213 #SMALLHACKER
+        217 ENTRANCE RANDOMIZER
+        220 #AMAZINGAMPHAROS   LLCOOLDAVE
+        223 #KEVINCATHCART
+        228 ~ENEMY RANDOMIZER
+        231 #ZARBY89              SOSUKE3
+        234 #ENDEROFGAMES
+        238 SPRITE DEVELOPMENT
+        241 #MIKETRETHEWEY         IBAZLY
+        244 #FISH_WAFFLE64   FATMANSPANDA
+        247 #KRELBEL              TWROXAS
+        250 #GLAN
+        254 ^SPECIAL THANKS
+        257 #SUPERSKUJ          EVILASH25
+        260 #MYRAMONG             JOSHRTA
+        263 #WALKINGEYE     MATHONNAPKINS
+        266 #SAKURATSUBASA
+        269 #AND...
+        272 #THE MULTIWORLD COMMUNITY
+        276 COMMUNITY DISCORD
+        279 #HTTPS://DISCORD.GG/E8EV4TR
+        303 ~THE IMPORTANT STUFF
+        307 TIME FOUND
+        310 #FIRST SWORD
+        313 #PEGASUS BOOTS
+        316 #FLUTE
+        319 #MIRROR
+        324 ~BOSS KILLS
+        327 #SWORDLESS                /13
+        330 #FIGHTER'S SWORD          /13
+        333 #MASTER SWORD             /13
+        336 #TEMPERED SWORD           /13
+        339 #GOLD SWORD               /13
+        343 ^GAME STATS
+        346 #GT BIG KEY               /22
+        349 #BONKS
+        352 #SAVE AND QUITS
+        355 #DEATHS
+        358 #FAERIE REVIVALS
+        361 #TOTAL MENU TIME
+        364 #TOTAL LAG TIME
+        380 #COLLECTION RATE         /216
+        383 #TOTAL TIME
+        """;
+}

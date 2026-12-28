@@ -1,0 +1,11 @@
+{
+  "license": "MIT",
+  "tags": [
+    "archipelago",
+    "beta",
+    "gameplay",
+    "multiplayer",
+    "randomizer"
+  ],
+  "changes": "2.1.1 (beta): L and R change the item in hand again in the seeds whose spoiler is hidden, races and \"Spoilers: Disabled\" (reported by NeoSephiroth). A race that really does without the quick swap now says so.\n\nThe whole mod was then read again. Corrected as well, games already started included:\n\n- The night of rain no longer comes back after the uncle's gift, in inverted seeds and in games of several worlds.\n- Inverted: the frog stays with Link when he comes out of a house or a cave.\n- Archipelago without a sword: the medallions work wherever there is a Freezor, and against Kholdstare.\n- The tracker's map no longer misses the caves when only the dungeons' doors are shuffled.\n- What was collected for another player in your shops is no longer on sale.\n- The bees that a Customizer seed hides among the enemies' prizes do come.\n- A server of Archipelago that stops answering is noticed, and joined again.\n- A damaged file no longer keeps the mod from starting, nor the other seeds from being read.\n- Archipelago's seeds can be made too on a phone, a Mac or a Linux set in Swedish, Norwegian, Finnish and a few other languages.\n- Typing a name: Enter keeps it, B leaves, X erases a letter, Y pastes. Back stops a seed that is being made.\n- Some sentences of the characters were reworded, and many spelling mistakes corrected.\n\nThe mod's code is now public: https://github.com/Lejiww/Triforge-Randomizer\n\nNew in 2.1.0: the seeds of Archipelago's beta, \"A Link to the Past Beta\" (asked by Greengamer077): open its .aplttpbeta file, or the .zip of the whole game, alone or online."
+}

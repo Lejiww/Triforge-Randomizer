@@ -939,49 +939,78 @@ public sealed class RandomizerMod : Mod
     // Mire and Turtle Rock (the game's own for a file without a seed).
     private void ApplyWorld()
     {
-        Game.Rules.World.ResetMedallions();
-        _goals.Apply();
-        // swordless: the medallions, tablets, curtains, barrier and Ganon without a sword
-        Game.Rules.NoSword.Set(_playing?.Rules.Swordless == true);
-        // how many of the progressive items count
-        Items.Rules = _playing?.Rules ?? new();
-        Items.ShieldsHad = _playing?.Rules.AsTheirRoms == true ? () => _own.Shields : null;
-        ApplyStrength(_playing?.Rules ?? new());
-        _own.Apply();
+        Do("goal", _goals.Apply);
+        Do("items", () =>
+        {
+            // swordless: the medallions, tablets, curtains, barrier and Ganon without a sword
+            Game.Rules.NoSword.Set(_playing?.Rules.Swordless == true);
+            // how many of the progressive items count
+            Items.Rules = _playing?.Rules ?? new();
+            Items.ShieldsHad = _playing?.Rules.AsTheirRoms == true ? () => _own.Shields : null;
+            ApplyStrength(_playing?.Rules ?? new());
+            _own.Apply();
+        });
         // the enemies' health and damage (Enemizer): the seed's over the game's
-        ApplyEnemyStats(_playing);
+        Do("enemies' numbers", () => ApplyEnemyStats(_playing));
         // the rooms: the layers of the seed before taken off from the top (each puts back the rooms as it found them),
         // then the seed's put on: pots, enemies, bosses
-        SeedRooms.Apply(null);
-        BossRooms.Apply(null);
-        EnemyRooms.Apply(null);
-        ApplyPots(null);
-        ApplyPots(_playing);
-        EnemyRooms.Apply(_playing);
-        BossRooms.Apply(_playing?.Bosses, _playing?.EnemyWorld);
-        SeedRooms.Apply(_playing, IsKeyOf(HerasCage, 10));
-        // shuffle prizes: the seed's tables (the functionality's and Retro's replacements still on top)
-        if (_playing?.Prizes is { Packs.Count: 56, TreePulls.Count: 3 } pz)
-        {
-            Game.Items.Functions.PrizePacks = pz.Packs.Select(RoamingBees.Told).ToArray();
-            Game.Items.Functions.TreePullPrizes = pz.TreePulls.Select(b => (byte)b).ToArray();
-            Game.Items.Functions.CrabPrize = pz.Crab < 0 ? null : (SpriteId)pz.Crab;
-            Game.Items.Functions.CrabLastPrize = pz.CrabLast < 0 ? null : (SpriteId)pz.CrabLast;
-            Game.Items.Functions.StunPrize = pz.Stun < 0 ? null : (SpriteId)RoamingBees.Told(pz.Stun);
-            Game.Items.Functions.FishPrize = pz.Fish < 0 ? null : (SpriteId)pz.Fish;
-        }
+        Do("rooms before", () => SeedRooms.Apply(null));
+        Do("bosses before", () => BossRooms.Apply(null));
+        Do("enemies before", () => EnemyRooms.Apply(null));
+        Do("pots before", () => ApplyPots(null));
+        Do("pots", () => ApplyPots(_playing));
+        Do("enemies", () => EnemyRooms.Apply(_playing));
+        Do("bosses", () => BossRooms.Apply(_playing?.Bosses, _playing?.EnemyWorld));
+        Do("rooms", () => SeedRooms.Apply(_playing, IsKeyOf(HerasCage, 10)));
+        Do("prizes", ApplyPrizes);
         // the entrance shuffle's doors, holes and exits, under Retro's take-any doors: Retro's undone first
-        _retro.Apply(null);
-        _words.Undo();
-        Inverted.Apply(null);   // (on top of the entrance shuffle's tables: undone first)
-        Entrances.Apply(_playing?.Entrances, _playing?.Rules.Start == StoryStart.Inverted, _playing?.Rules);
-        Inverted.Apply(_playing);
-        _retro.Apply(_playing);   // after: it adds its own prizes to the functionality's
-        _romRules.Apply();
-        _bees.Apply(_playing?.Prizes);
-        _map.Apply();
-        _words.Apply();   // (over Inverted's few)
-        // the hints: the seed's texts in the game's place, the game's own back for the others
+        Do("caves before", () => _retro.Apply(null));
+        Do("words before", _words.Undo);
+        Do("world before", () => Inverted.Apply(null));   // (on top of the entrance shuffle's tables: undone first)
+        Do("entrances", () => Entrances.Apply(_playing?.Entrances, _playing?.Rules.Start == StoryStart.Inverted, _playing?.Rules));
+        Do("world", () => Inverted.Apply(_playing));
+        Do("caves", () => _retro.Apply(_playing));   // after: it adds its own prizes to the functionality's
+        Do("ROM's rules", _romRules.Apply);
+        Do("bees", () => _bees.Apply(_playing?.Prizes));
+        Do("map", _map.Apply);
+        Do("words", _words.Apply);   // (over Inverted's few)
+        Do("hints", ApplyHints);
+        Do("medallions", ApplyMedallions);
+        Do("comfort", Comfort.Apply);
+        Do("dungeons' prizes", () => DungeonPrizes.Apply(_playing, _taken.Contains, _own.Look));
+    }
+
+    // One of the things a seed changes. One that fails is said in the log and stops none of the others: a seed whose bosses
+    // could not be put back would lose its entrances, its medallions and all the rest with them.
+    private void Do(string what, Action change)
+    {
+        try
+        {
+            change();
+        }
+        catch (Exception ex)
+        {
+            _ctx.LogError($"file {_ctx.FileData.File}: the seed's {what} not in place", ex);
+        }
+    }
+
+    // shuffle prizes: the seed's tables (the functionality's and Retro's replacements still on top)
+    private void ApplyPrizes()
+    {
+        if (_playing?.Prizes is not { Packs.Count: 56, TreePulls.Count: 3 } prizes)
+            return;
+        var items = Game.Items.Functions;
+        items.PrizePacks = prizes.Packs.Select(RoamingBees.Told).ToArray();
+        items.TreePullPrizes = prizes.TreePulls.Select(b => (byte)b).ToArray();
+        items.CrabPrize = prizes.Crab < 0 ? null : (SpriteId)prizes.Crab;
+        items.CrabLastPrize = prizes.CrabLast < 0 ? null : (SpriteId)prizes.CrabLast;
+        items.StunPrize = prizes.Stun < 0 ? null : (SpriteId)RoamingBees.Told(prizes.Stun);
+        items.FishPrize = prizes.Fish < 0 ? null : (SpriteId)prizes.Fish;
+    }
+
+    // the hints: the seed's texts in the game's place, the game's own back for the others
+    private void ApplyHints()
+    {
         foreach (int message in _hinted)
             Game.Texts[(MessageId)message].Reset();
         _hinted.Clear();
@@ -994,9 +1023,6 @@ public sealed class RandomizerMod : Mod
                 _hinted.Add(message);
             }
             catch (FormatException ex) { _ctx.LogWarning($"hint {message}: {ex.Message}"); }
-        ApplyMedallions();
-        Comfort.Apply();
-        DungeonPrizes.Apply(_playing, _taken.Contains, _own.Look);
     }
 
     private readonly MedallionSigns _signs = new();
@@ -1004,6 +1030,7 @@ public sealed class RandomizerMod : Mod
     // what opens Misery Mire and Turtle Rock; the seeds of the ROMs show it on their signs too
     private void ApplyMedallions()
     {
+        Game.Rules.World.ResetMedallions();
         Medallion? Of(string place) => _playing?.Items.TryGetValue(place, out var name) == true && Enum.TryParse<Medallion>(name, out var medallion) ? medallion : null;
         var (mire, turtle) = (Of("Misery Mire Medallion"), Of("Turtle Rock Medallion"));
         if (mire is { } m)

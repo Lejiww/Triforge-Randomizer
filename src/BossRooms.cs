@@ -75,7 +75,7 @@ internal static class BossRooms
         foreach (var (room, before) in s_before)
             Game.World.Rooms[(RoomId)room].Set(before);
         s_before.Clear();
-        Game.World.Rooms.ClearObjectsFrom();
+        InTheGamesTable(Game.World.Rooms.ClearObjectsFrom);
         Game.Rules.Bosses.Reset();
         if (world != null)
         {
@@ -143,10 +143,38 @@ internal static class BossRooms
         }
         // the shells in their own rooms' graphics (the Enemizer's DMATrinexx and DMAKholdstare: their tiles only, moved
         // where the room uses them for its own floor or walls)
-        if (kPlaces.Any(p => p.Value.Room != (int)TrinexxRoom && bosses.GetValueOrDefault(p.Key) == "Trinexx"))
-            Game.World.Rooms.ShowObjectFrom((RoomSpecialObject)(TrinexxShell & 0x7f), TrinexxRoom);
-        if (kPlaces.Any(p => p.Value.Room != (int)KholdstareRoom && bosses.GetValueOrDefault(p.Key) == "Kholdstare"))
-            Game.World.Rooms.ShowObjectFrom((RoomSpecialObject)(KholdstareShell & 0x7f), KholdstareRoom);
+        InTheGamesTable(() =>
+        {
+            if (kPlaces.Any(p => p.Value.Room != (int)TrinexxRoom && bosses.GetValueOrDefault(p.Key) == "Trinexx"))
+                Game.World.Rooms.ShowObjectFrom((RoomSpecialObject)(TrinexxShell & 0x7f), TrinexxRoom);
+            if (kPlaces.Any(p => p.Value.Room != (int)KholdstareRoom && bosses.GetValueOrDefault(p.Key) == "Kholdstare"))
+                Game.World.Rooms.ShowObjectFrom((RoomSpecialObject)(KholdstareShell & 0x7f), KholdstareRoom);
+        });
+    }
+
+    // Triforge up to 1.0.8 moves the shells' tiles, and puts them back, in the game's own table only: it stops when another
+    // mod has put one of its own in its place (Open Dungeons does, for the rooms it joins). The game's is there meanwhile;
+    // what the other mod changed in its own comes back over it.
+    private static void InTheGamesTable(Action change)
+    {
+        const string Table = "kPredefinedTileData";
+        var assets = Game.Data.Assets;
+        byte[] theirs = assets.Get(Table);
+        assets.Restore(Table);
+        byte[] before = assets.Get(Table);
+        try
+        {
+            change();
+        }
+        finally
+        {
+            byte[] now = assets.Get(Table);
+            for (int i = 0; i < Math.Min(theirs.Length, now.Length); i++)
+                if (theirs[i] == before[i])
+                    theirs[i] = now[i];
+            if (!theirs.AsSpan().SequenceEqual(now))
+                assets.Replace(Table, theirs);
+        }
     }
 
     // a subtype 3 object on the room's upper layer (its other objects taken away for some rooms); the upper layer's

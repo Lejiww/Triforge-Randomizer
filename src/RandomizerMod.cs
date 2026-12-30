@@ -24,7 +24,7 @@ public sealed class RandomizerMod : Mod
 {
     public override string Id => "Randomizer";
     public override string Name => "Randomizer";
-    public override Version Version => new(2, 2, 0);
+    public override Version Version => new(2, 2, 1);
     public override string Author => "Lejiww";
     public override string Website => "https://github.com/Lejiww/Triforge-Randomizer";
     public override string Description =>
@@ -611,6 +611,7 @@ public sealed class RandomizerMod : Mod
         data.Save();
         ReadFile();
         Start();
+        Entrances.FileLoaded();   // (its world is known only now: FileStarted came before the choice)
     }
 
     // The seed's start (open mode's story, the starting items): in the game file once the game saves it. A file left

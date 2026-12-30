@@ -114,6 +114,7 @@ internal sealed class PlayerComfort
         var seed = _seed();
         bool on = seed != null;
         var menu = Game.Items.Inventory;
+        menu.PrizesTogether = on;
         menu.HeartBeep = !on ? null : Of("heartbeep") switch { "off" => 0, "quarter" => 0x80, "half" => 0x40, "double" => 0x10, _ => null };
         menu.MenuSpeed = !on ? 0 : Of("menuspeed") switch { "half" => 4, "double" => 16, "triple" => 24, "quadruple" => 32, "instant" => 232, _ => 0 };
         // (On, it is the ROMs' own way: Slots.QuickSwap)

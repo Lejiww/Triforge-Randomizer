@@ -24,17 +24,17 @@ public sealed class RandomizerMod : Mod
 {
     public override string Id => "Randomizer";
     public override string Name => "Randomizer";
-    public override Version Version => new(2, 1, 1);
+    public override Version Version => new(2, 2, 0);
     public override string Author => "Lejiww";
     public override string Website => "https://github.com/Lejiww/Triforge-Randomizer";
     public override string Description =>
         "Beta. The randomizers of alttpr.com and Archipelago in Triforge: the game's items are shuffled, and each game file " +
-        "keeps its own seed. Play alone or online with others.\n\n" +
+        "keeps its own seed. Play alone or, with Archipelago, online with others.\n\n" +
         "THIS IS A BETA\n" +
         "This version is large and still young. Whole games were played with it before its release, but few people have used it yet: " +
         "expect some faults, a wrong text or picture, sometimes a seed that has to be started again. Save often, and avoid it for " +
         "races that count. Please report what goes wrong, with the seed's code or file: " +
-        "https://github.com/Lejiww/Triforge-mods/issues\n\n" +
+        "https://github.com/Lejiww/Triforge-Randomizer/issues\n\n" +
         "TO START\n" +
         "Start a new game file: the Randomizer asks for its seed. Make one, open one you were given, or play the original game. " +
         "A file already started keeps what it was started with.\n\n" +
@@ -51,8 +51,8 @@ public sealed class RandomizerMod : Mod
         "- Some patches need your own Japanese 1.0 copy of the game, added in the launcher's Game data. The mod holds no game " +
         "file and makes no ROM.\n\n" +
         "PLAY ONLINE\n" +
-        "- Join a game of Archipelago, other games included, or make one with friends on Triforge's own server. The mod asks " +
-        "before it goes on the Internet.\n\n" +
+        "- Join a game of Archipelago, other games included. The mod asks before it goes on the Internet.\n" +
+        "- A game between players of Triforge alone needs the Multiplayer mod, which is not out yet.\n\n" +
         "WHILE YOU PLAY\n" +
         "- A tracker with the map of what is left (Tab, or the controller's left trigger; on a phone, tap the counter).\n" +
         "- Hearts, menu speed, colors, sounds and Link's character (.zspr files) to choose.\n" +

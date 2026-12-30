@@ -23,7 +23,7 @@ It is a beta: whole games were played with it, but it is large and still young. 
 
 ## Get it
 
-In Triforge's launcher, on the **Browse** page. It needs Triforge 1.0.8 or newer, and your own copy of the game, as Triforge itself.
+In Triforge's launcher, on the **Browse** page. It needs Triforge 1.11.0 or newer, and your own copy of the game, as Triforge itself.
 [Installation](https://github.com/Lejiww/Triforge-Randomizer/wiki/Installation)
 
 ## First steps
@@ -75,7 +75,7 @@ A game between Triforge players goes through Triforge's own Multiplayer mod, whi
 
 ## Build it
 
-You need the .NET SDK 9 or newer and Triforge 1.0.9 or newer on your computer (Windows, Linux or macOS):
+You need the .NET SDK 9 or newer and Triforge 1.11.0 or newer on your computer (Windows, Linux or macOS):
 
 ```
 git clone https://github.com/Lejiww/Triforge-Randomizer

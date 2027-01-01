@@ -24,12 +24,17 @@ public sealed class RandomizerMod : Mod
 {
     public override string Id => "Randomizer";
     public override string Name => "Randomizer";
-    public override Version Version => new(2, 2, 1);
+    public override Version Version => new(3, 0, 0);
     public override string Author => "Lejiww";
     public override string Website => "https://github.com/Lejiww/Triforge-Randomizer";
     public override string Description =>
         "Beta. The randomizers of alttpr.com and Archipelago in Triforge: the game's items are shuffled, and each game file " +
         "keeps its own seed. Play alone or, with Archipelago, online with others.\n\n" +
+        "NEW IN 3.0\n" +
+        "- Your trackers: the items, the dungeons, the maps and your last finds, round the game while you play, in a window of their own, " +
+        "or in your stream. Take one of the 16 ready made, then change what you like: each choice shows at once.\n" +
+        "- Pots: a seed can shuffle what the pots of the whole world hide. Off until you choose it.\n" +
+        "- Your own marks on the tracker's map: come back here, leave it aside, or the item you need there.\n\n" +
         "THIS IS A BETA\n" +
         "This version is large and still young. Whole games were played with it before its release, but few people have used it yet: " +
         "expect some faults, a wrong text or picture, sometimes a seed that has to be started again. Save often, and avoid it for " +
@@ -54,7 +59,9 @@ public sealed class RandomizerMod : Mod
         "- Join a game of Archipelago, other games included. The mod asks before it goes on the Internet.\n" +
         "- A game between players of Triforge alone needs the Multiplayer mod, which is not out yet.\n\n" +
         "WHILE YOU PLAY\n" +
-        "- A tracker with the map of what is left (Tab, or the controller's left trigger; on a phone, tap the counter).\n" +
+        "- A tracker with the map of what is left (Tab, or the controller's left trigger; on a phone, tap the counter), and your own marks on it.\n" +
+        "- Your trackers: 34 scenes and 43 designs, with a place for your camera or the chat. For a stream, a page is open on your " +
+        "computer only, and nothing is sent anywhere. In the options: Mods, Randomizer, My trackers.\n" +
         "- Hearts, menu speed, colors, sounds and Link's character (.zspr files) to choose.\n" +
         "- Everything is done with the controller, the keyboard, the mouse or the fingers.";
 
@@ -84,6 +91,7 @@ public sealed class RandomizerMod : Mod
     {
         data.Set("Taken", _taken.ToList());
         _run?.Save(data);
+        Boards?.Save(data);
     }
 
     /// <summary>The seed the server plays (its name and hash): the players must play the same one.</summary>
@@ -127,8 +135,14 @@ public sealed class RandomizerMod : Mod
     /// <summary>What the name of a shop's place begins with, its number after.</summary>
     internal const string ShopPlace = "Shop ";
 
+    internal void Log(string what) => _ctx.Log(what);
+
+    /// <summary>A place of the seed still closed, null: none is (<see cref="Trials"/>).</summary>
+    internal string NextPlace() => _playing?.Items.Keys.OrderBy(k => k.GetHashCode() & 0xff).FirstOrDefault(k => !_taken.Contains(k) && !k.Contains("Prize"));
+
     /// <summary>A place opened without going there (<see cref="Trials"/>).</summary>
     internal void Open(string location) => Grant(location);
+    internal bool HasOpened(string location) => _taken.Contains(location);
 
     /// <summary>The same seed played on a server of Archipelago.</summary>
     internal OnlineGame Online { get; private set; }
@@ -205,6 +219,12 @@ public sealed class RandomizerMod : Mod
         }, (owner, item, place) => _queue.Enqueue(new(item) { Owner = owner, Shop = place }), () => _run.Bought());
         _romRules = new RomRules(() => _playing, l => _taken.Contains(l));
         _bees = new RoamingBees();
+        _ = new SeedPots(() => _playing, l => _taken.Contains(l), l => OwnerOf(l) != null, () => Comfort.Of("pot_marks") != "false", (item, location) =>
+        {
+            GotItem(item);
+            Take(location);
+            Boards.Found(item, location);
+        });
         Entrances.Log = ctx.Log;
         Entrances.Load();
         _goals = new Goals(ctx, () => _playing, l => _taken.Contains(l), Take);
@@ -219,6 +239,9 @@ public sealed class RandomizerMod : Mod
         Tracker = new Tracker(ctx, () => _playing, () => PlayingSeed, _seen, () => (Changes, Found().Count(), Game.Story.Progress));
         Game.Items.Places.Tell(ctx, () => Tracks ? Tracker.Places() : null);
         Game.Events.Frame.Ended.Subscribe(_ => OpenTracker());
+        Boards = new Boards.BoardPlayer(this, ctx, _goals, _run);
+        Game.Events.Frame.Ended.Subscribe(_ => { Boards.Played(); Boards.Update(); });
+        Game.Events.Program.WhilePaused.Subscribe(_ => Boards.Update());
         _map = new PrizeMap(_ctx, () => _playing, l => _taken.Contains(l), _seen);
         _hud = new RomHud(() => _playing, l => _taken.Contains(l), _goals, _clock, Comfort) { EndlessMagic = () => _romRules.EndlessMagic, HasSilvers = () => _slots.HasSilverArrows };
         Roms.RomEnemies.GameList = EnemyRooms.GameLists();
@@ -230,6 +253,7 @@ public sealed class RandomizerMod : Mod
         ctx.AddMenu("Seeds", () => new SeedScreen(this, InGame ? SeedListUse.InGame : SeedListUse.Options));
         ctx.AddMenu("This game file", BuildInfo);
         ctx.AddMenu("Tracker", () => new TrackerScreen(this));
+        ctx.AddMenu("My trackers", () => new BoardsScreen(this));
         ctx.AddMenu("Comfort", () => new ComfortScreen(this));
         ctx.AddMenu("Online game", OnlinePage);
         ctx.AddMenu("Multiworld", BuildMultiworld);
@@ -243,7 +267,10 @@ public sealed class RandomizerMod : Mod
         // the dungeons' items found anywhere: put in their own dungeon, named, all of them on a page of the inventory
         Game.Events.Frame.Ended.Subscribe(_ => _dungeonItems.AfterFrame());
         Game.Items.Inventory.AddPage(new DungeonItems.Page(() => _playing?.Rules.DungeonItemsShown ?? DungeonItemKinds.None));
+        Trials.WriteArt();
         Trials.OpenScreen(this);
+        Trials.Trackers(this);
+        Trials.PotRun(this);
         Game.Events.Frame.Ended.Subscribe(_ => Online.Frame());
         Game.Events.Program.WhilePaused.Subscribe(_ => Online.Update());
         Game.Events.Frame.Ended.Subscribe(_ => AfterFrame());
@@ -403,10 +430,14 @@ public sealed class RandomizerMod : Mod
                 Online.Got(item, _own.Look(item));
             else
                 Multiworld.Got(waiting.Key, item, _own.Look(item));
+            Boards.Found(item, "From another player");
             _ctx.FileData.Set("FromOthers", _ctx.FileData.Get("FromOthers", new List<string>()).Append(item).ToList());
         }
         else if (location != null)
+        {
             Take(location);
+            Boards.Found(item, location);
+        }
     }
 
     /// <summary>
@@ -841,6 +872,7 @@ public sealed class RandomizerMod : Mod
         _seen.Load();
         _run.Read();
         _clock.Read();
+        Boards?.Read();
         // (a seed that starts after the first night never has it: a file where it came back all the same)
         if (_playing != null && _playing.Rules.Start != StoryStart.Rain && Game.Story.Progress < StoryProgress.ZeldaRescued)
             Game.Story.Progress = StoryProgress.ZeldaRescued;
@@ -1069,6 +1101,9 @@ public sealed class RandomizerMod : Mod
     /// <summary>The map of what is left of the seed played.</summary>
     internal Tracker Tracker { get; private set; }
 
+    /// <summary>The player's trackers, round the game, in a window or on a page.</summary>
+    internal Boards.BoardPlayer Boards { get; private set; }
+
     internal bool Tracks => _playing != null && InGame && Comfort.Settings.On("tracker");
 
     private CornerHud _corner;
@@ -1220,6 +1255,7 @@ public sealed class RandomizerMod : Mod
             DungeonItems.Tell(item);
         GotItem(item);
         Take(location);
+        Boards.Found(item, location);
         if (location == "Link's Uncle")
             _romRules.UncleGave();
     }
@@ -1248,6 +1284,11 @@ public sealed class RandomizerMod : Mod
     // Give.
     private void PickingUp(PickingUpArgs p)
     {
+        if (p.Pot is { } pot)
+        {
+            TakeFromPot(p, SeedPots.NameOf(pot));
+            return;
+        }
         if (_playing == null || p.Type is not (SpriteId.SmallKey or SpriteId.DashItem) || p.Room == null)   // (a big key is always an item received)
             return;
         string location = p.Room.Id switch
@@ -1264,9 +1305,28 @@ public sealed class RandomizerMod : Mod
         {
             GotItem(item);
             Take(location);
+            Boards.Found(item, location);
             return;
         }
         p.GiveItem = ReceiptId.SmallKey;
+    }
+
+    // What a pot held, taken: a key of the dungeon Link is in and a few bombs or arrows without stopping, the rest over his head.
+    private void TakeFromPot(PickingUpArgs p, string location)
+    {
+        if (_playing == null || location == null || _taken.Contains(location) || !_playing.Items.TryGetValue(location, out var item))
+            return;
+        bool key = Game.World.CurrentDungeon is { } here && IsKeyOf(location, (int)here.Id);
+        if (key)
+            Game.Memory.link_num_keys++;
+        if (!key && (OwnerOf(location) != null || !SeedPots.Fills(item)))
+        {
+            p.GiveItem = ReceiptId.SmallKey;   // (what it is in truth: Give)
+            return;
+        }
+        GotItem(item);
+        Take(location);
+        Boards.Found(item, location);
     }
 
     // The online game: the one this game file is in, or how to join its own, or any.

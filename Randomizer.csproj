@@ -9,6 +9,7 @@
   <ItemGroup>
     <None Include="Content\**\*;Data\**\*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Package\LICENSES.txt" Link="LICENSES.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Package\Fonts\*" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Import Project="Triforge.Mod.targets" />

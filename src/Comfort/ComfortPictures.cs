@@ -32,6 +32,7 @@ internal sealed class ComfortPictures
         "hud_palettes" => r => Items(p, r, key),
         "sword_palettes" => r => Colors(p, r, key, PaletteId.Sword, 3),
         "shield_palettes" => r => Colors(p, r, key, PaletteId.Shield, 4),
+        "pot_marks" => r => PotPictures.Draw(p, r, "all", time, _comfort.Of("pot_marks") != "false", false),
         "sprite" => r => Character(p, r, time),
         "item_counter" => r => { Ground(p, r); Pills.Draw(p, new Vector2(r.Right - 14 * p.S, r.Y + 14 * p.S), [Pills.Items(47, 216)]); },
         _ => null,

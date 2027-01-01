@@ -49,7 +49,9 @@ internal sealed class Filler(World world, Draws draws)
                     item.Priority = true;
             return;
         }
-        FillRestrictive(state, places, world.Dungeons.SelectMany(d => d.Items).OrderBy(i => i.Type switch { "BigKey" => 3, "SmallKey" => 2, _ => 1 }).ToList());
+        foreach (var item in world.Items.Where(world.IsWild))
+            (item.Advancement, item.Priority) = (item.IsKey, !item.IsKey);
+        FillRestrictive(state, places, world.Dungeons.SelectMany(d => d.Items).Where(i => !world.IsWild(i)).OrderBy(i => i.Type switch { "BigKey" => 3, "SmallKey" => 2, _ => 1 }).ToList());
     }
 
     /// <summary>The last of the pool first, at the first place one can reach with all that is left.</summary>
@@ -92,8 +94,11 @@ internal sealed class Filler(World world, Draws draws)
             draws.Shuffle(tower);
             for (int i = 0; i < little && tower.Count > 0 && rest.Count > 0; i++)
             {
+                if (rest.FindLastIndex(r => !Pots.IsPotsOnly(r.Name)) is not (>= 0 and var at))
+                    break;
                 var place = tower.Pop();
-                world.PushItem(place, rest.Pop());
+                world.PushItem(place, rest[at]);
+                rest.RemoveAt(at);
                 places.Remove(place);
             }
         }
@@ -104,8 +109,21 @@ internal sealed class Filler(World world, Draws draws)
             ways = ways.OrderBy(i => i.Name == "Small Key (Escape)").ToList();
         FillRestrictive(world.State, places, ways);
         draws.Shuffle(places);
+        // (the pots come last for what is worth little: every chest gives something)
+        if (world.Wishes.Pots != Pots.Off)
+        {
+            var ofPots = rest.Where(i => Pots.IsPotsOnly(i.Name)).ToList();
+            rest.RemoveAll(ofPots.Contains);
+            while (wanted.Count > 0 && places.Count > 0)
+                world.PushItem(places.Pop(), wanted.Pop());
+            places = [.. places.Where(p => p.IsPot), .. places.Where(p => !p.IsPot)];
+            int free = places.Count(p => p.IsPot);
+            rest = [.. ofPots.Skip(free).Select(i => new Item(Pots.InChest(i.Name))), .. ofPots.Take(free), .. rest];
+        }
         foreach (var pool in (List<Item>[])[wanted, rest])
             while (pool.Count > 0 && places.Count > 0)
                 world.PushItem(places.Pop(), pool.Pop());
+        foreach (var pot in places.Where(p => p.IsPot))
+            pot.Item = new Item("Nothing");
     }
 }

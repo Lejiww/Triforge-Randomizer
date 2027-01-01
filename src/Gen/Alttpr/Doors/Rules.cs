@@ -31,6 +31,7 @@ internal sealed partial class Rules(World world)
             SetBunnyRules(s_bunnyImpassableCaves, s_bunnyAccessibleLocations, r => r.IsLightWorld, r => r.IsDarkWorld);
         else
             SetBunnyRules(s_invertedBunnyImpassableCaves, s_invertedBunnyAccessibleLocations, r => r.IsDarkWorld, r => r.IsLightWorld);
+        Pots.AskKeys(world);
     }
 
     private static void SetRule(Location spot, Func<State, bool> rule) => spot.AccessRule = rule;

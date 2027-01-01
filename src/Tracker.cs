@@ -63,6 +63,10 @@ internal sealed class Tracker
     /// <summary>The world's pictures are to be made again (their colors, another seed).</summary>
     public void Repaint() => (Light, Dark) = (new(false), new(true));
 
+    /// <summary>What the player wrote on a square, null for nothing; and writes it.</summary>
+    public string MarkOn(MapSpot spot) => _seen.MarkOn(spot.Key);
+    public void Mark(MapSpot spot, string mark) => _seen.Mark(spot.Key, mark);
+
     /// <summary>Brings it up to date.</summary>
     public void Refresh()
     {

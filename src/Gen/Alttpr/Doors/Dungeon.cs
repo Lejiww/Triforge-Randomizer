@@ -10,7 +10,7 @@ internal sealed class Dungeon
     public Dungeon(DungeonPlan plan, World world)
     {
         Name = plan.Name;
-        Items = Item.Of(plan.Items.Concat(world.Retro ? [] : plan.SmallKeys).Concat(plan.BigKey == null ? [] : [plan.BigKey]));
+        Items = Item.Of(plan.Items.Concat(world.Retro ? [] : plan.SmallKeys.Concat(world.KeysOfPots ? Pots.KeysOf(plan.Name) : [])).Concat(plan.BigKey == null ? [] : [plan.BigKey]));
         _names = Items.Select(i => i.Name).ToHashSet();
         Boss = plan.Boss;
         foreach (string region in plan.Regions)

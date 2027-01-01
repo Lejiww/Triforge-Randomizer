@@ -36,6 +36,20 @@ internal static class AlttprOptions
             new("mc", "Maps/Compasses", "The maps and the compasses are anywhere."),
             new("mcs", "Maps/Compasses/Small Keys", "The small keys too."),
             new("full", "Keysanity", "The big keys too.")),
+        new()
+        {
+            Group = "Placement", Key = "pots", Name = "Pots", Kind = OptionKind.Choice, Default = "off", Unless = "customizer", Later = true,
+            Help = "Each of these pots holds something of the seed, as a chest does, and what it held is somewhere else. A star turns on those left. Without glitches only.",
+            Choices =
+            [
+                new("off", "Off", "The pots keep what the game put in them."),
+                new("keys", "Keys", "The 19 pots that hide a dungeon's small key."),
+                new("caves", "Caves and Houses", "The 144 pots of the caves and the houses, over the whole world."),
+                new("dungeons", "Dungeons", "The 658 pots of the dungeons, those with a key too."),
+                new("filled", "All But Empty", "The 612 pots of the whole world that hide something."),
+                new("all", "All", "The 802 pots of the whole world, the empty ones too: some then hold nothing."),
+            ],
+        },
         O("Placement", "accessibility", "Accessibility", "What the seed promises you can reach.", "items",
             new("items", "100% Inventory", "Every item for Link; a key may be locked behind its own door."),
             new("locations", "100% Locations", "All 216 locations, however you use your keys."),
@@ -129,7 +143,7 @@ internal static class AlttprOptions
             Group = Customizer, Key = "customizer", Name = "Customizer", Kind = OptionKind.List, Shown = v => v.Length == 0 ? "Off" : CustomSeed.Read(v).Changes is 1 ? "1 change" : CustomSeed.Read(v).Changes + " changes",
             Help = "Choose what lies in each place, what Link starts with, how many of each item there are, the glitches one by one, and more. The entrances are not shuffled with it.",
         },
-        O(Customizer, "pot_shuffle", "Pot Shuffle", "What the pots of a room hide is mixed among them.", "off",
+        O(Customizer, "pot_shuffle", "Pot Shuffle", "In each room, what its pots hide is mixed among them. To find anything in the pots: Pots, under Placement.", "off",
             new("off", "Off"), new("on", "On")),
         O(Customizer, "pseudoboots", "Pseudo Boots", "Link dashes from the start. What needs the real boots still needs them.", "false",
             new("false", "Off"), new("true", "On")),

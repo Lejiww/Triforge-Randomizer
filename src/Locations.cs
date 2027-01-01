@@ -185,7 +185,8 @@ internal static class Locations
                .Concat(new[] { "Cave 45", "Graveyard Ledge", "Chest Game", "Bombos Tablet", "Ether Tablet", "Flute Spot",
                                "Waterfall Fairy - Left", "Waterfall Fairy - Right", "Pyramid Fairy - Left",
                                "Pyramid Fairy - Right", "Desert Palace - Torch", "Tower of Hera - Basement Cage",
-                               "Ganon's Tower - Bob's Torch", "Hype Cave - NPC", "Mini Moldorm Cave - NPC", "Magic Bat" });
+                               "Ganon's Tower - Bob's Torch", "Hype Cave - NPC", "Mini Moldorm Cave - NPC", "Magic Bat" })
+               .Concat(SeedPots.Names.Except(HiddenKeys.Values));
 
     // Heart pieces lying in the overworld, by area.
     private static readonly Dictionary<int, string> kHeartPiecesOutside = new()
@@ -301,6 +302,8 @@ internal static class Locations
     /// <summary>The same, from where the item comes and the item the game gives there.</summary>
     public static string Of(ItemSource s, ReceiptId item, Func<string, int> taken)
     {
+        if (s.Pot is { } pot)
+            return SeedPots.NameOf(pot);
         int original = (int)item, room = s.Room is { } sr ? (int)sr.Id : -1, area = s.Area is { } sa ? (int)sa.Id : -1, dungeon = s.Dungeon is { } sd ? (int)sd.Id : -1;
         switch (s.Kind)
         {

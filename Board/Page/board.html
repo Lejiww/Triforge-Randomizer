@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Tracker</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+</style>
+<canvas id="to"></canvas>
+<script src="/pen.js"></script>
+<script>
+'use strict';
+// What the tracker of this page's number draws, as the game says it: the whole scene once, then the parts that changed.
+const which = location.pathname.split('/')[1] || '1', to = document.getElementById('to'), g = to.getContext('2d');
+const images = new Map(), patterns = new Map(), fonts = new Set();
+let base = null, parts = [], boxes = [], waiting = 0;
+
+function image(name) {
+  let it = images.get(name);
+  if (!it) {
+    it = new Image();
+    it.onload = later;
+    it.onerror = () => setTimeout(() => { images.delete(name); later(); }, 1000);
+    it.src = '/art/' + encodeURIComponent(name) + '.png' + (name.startsWith('map-') ? '?' + (base?.maps ?? 0) : '');
+    images.set(name, it);
+  }
+  return it.complete && it.naturalWidth ? it : null;
+}
+const pen = BoardPen({ image, map: dark => image(dark ? 'map-dark' : 'map-light'), pattern: name => patterns.get(name) });
+
+function later() { if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; draw(); }); }
+
+// all of it, or only within a box
+function draw(box) {
+  if (!base) return;
+  const ratio = Math.min(innerWidth / base.w, innerHeight / base.h), sharp = devicePixelRatio || 1, w = Math.round(base.w * ratio * sharp), h = Math.round(base.h * ratio * sharp);
+  if (to.width !== w || to.height !== h) { to.width = w; to.height = h; to.style.width = w / sharp + 'px'; to.style.height = h / sharp + 'px'; box = null; }
+  const scale = w / base.w;
+  g.setTransform(scale, 0, 0, scale, 0, 0);
+  g.save();
+  if (box) { g.beginPath(); g.rect(...box); g.clip(); g.clearRect(...box); } else g.clearRect(0, 0, base.w, base.h);
+  parts.forEach((strokes, i) => {
+    const b = boxes[i];
+    if (!box || !b || b[0] < box[0] + box[2] && b[0] + b[2] > box[0] && b[1] < box[1] + box[3] && b[1] + b[3] > box[1]) pen(g, strokes, scale);
+  });
+  g.restore();
+}
+
+async function need(said) {
+  const wanted = [];
+  for (const part of said) for (const s of part) {
+    if (s[0] === 5 && !fonts.has(s[5])) { fonts.add(s[5]); wanted.push(new FontFace('b' + s[5], `url(/font/${s[5]}.ttf)`).load().then(f => document.fonts.add(f))); }
+    if (s[0] === 6 && !patterns.has(s[1])) {
+      patterns.set(s[1], { side: 1, strength: new Uint8Array(1) });
+      wanted.push(fetch('/pattern/' + encodeURIComponent(s[1])).then(r => r.arrayBuffer()).then(b => patterns.set(s[1], { side: Math.round(Math.sqrt(b.byteLength)), strength: new Uint8Array(b) })));
+    }
+  }
+  if (wanted.length) await Promise.allSettled(wanted);
+}
+
+let turn = Promise.resolve();
+function connect() {
+  const live = new WebSocket(`ws://${location.host}/live?what=${which}&what=${which}.more`);
+  live.onmessage = e => { turn = turn.then(() => take(e.data)).catch(error => console.error(error)); };
+  live.onclose = () => setTimeout(connect, 1000);
+}
+async function take(text) {
+  const cut = text.indexOf('\n'), said = JSON.parse(text.slice(cut + 1));
+  if (!text.slice(0, cut).endsWith('.more')) {
+    if (base?.maps !== said.maps) for (const name of ['map-dark', 'map-light']) images.delete(name);
+    await need(said.parts);
+    [base, boxes, parts] = [said, said.boxes, [...said.parts]];
+    draw();
+    return;
+  }
+  if (!base || said.of !== base.version) return;
+  await need(Object.values(said.parts));
+  const before = parts;
+  parts = [...base.parts];
+  for (const i in said.parts) parts[i] = said.parts[i];
+  parts.forEach((part, i) => { if (part !== before[i] && boxes[i]) draw(boxes[i]); });
+}
+addEventListener('resize', () => draw());
+connect();
+</script>

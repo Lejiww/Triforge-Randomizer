@@ -141,7 +141,8 @@ internal sealed class Playthrough
             var other = world.Region(region.Name);
             (other.IsLightWorld, other.IsDarkWorld) = (region.IsLightWorld, region.IsDarkWorld);
             foreach (var entrance in region.Entrances)
-                world.Entrance(entrance.Name).Connect(other);
+                if (world.Entrance(entrance.Name) is var way && way.ConnectedRegion != other)
+                    way.Connect(other, target: entrance.Target);
         }
         foreach (var location in from.GetLocations())
         {

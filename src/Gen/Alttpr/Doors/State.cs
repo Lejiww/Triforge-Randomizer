@@ -31,6 +31,19 @@ internal sealed class State
     /// <summary>How each place was reached the first time, when it is asked for.</summary>
     public Dictionary<object, Step> Path { get; init; }
 
+    /// <summary>A region known to be of the light alone (of the dark, in the inverted world), or the pearl: Link is no rabbit there.</summary>
+    public bool CanLift(Region region)
+    {
+        var (safe, rabbit) = _world.Mode != "inverted" ? (region.IsLightWorld, region.IsDarkWorld) : (region.IsDarkWorld, region.IsLightWorld);
+        // (at best, a cave nobody saw the door of is of the safe world)
+        return HasPearl() || !rabbit && (safe || _world.Guess == Archipelago.Guess.Best);
+    }
+
+    /// <summary>One can come into a cave by this side of it, whichever door leads there.</summary>
+    public bool EntersBy(string region, string exit, params string[] own) => _world.Region(region).Entrances.Exists(e =>
+        (e.Target is { } target ? target == Doors.ExitIds[exit].Room : _world.Shuffle == World.Vanilla && own.Contains(e.Name)
+            || _world.Guess == Archipelago.Guess.Best && e.ParentRegion.Name == World.Unseen) && e.CanReach(this));
+
     public bool HasReached(Region region)
     {
         if (_stale)
@@ -62,7 +75,7 @@ internal sealed class State
         var locations = _world.FilledLocations();
         for (int before = 0; ;)
         {
-            var events = locations.Where(l => l.Event && (!keysOnly || l.Item.IsKey) && l.CanReach(this)).ToList();
+            var events = locations.Where(l => l.Event && (!keysOnly || l.Item.IsKey && !_world.IsWild(l.Item)) && l.CanReach(this)).ToList();
             foreach (var one in events)
                 if (_events.Add(one.Name))
                     Collect(one.Item, true, one);

@@ -1,11 +1,15 @@
 The Randomizer mod
 ==================
+The fonts of its trackers: Fonts/FONTS.txt (who made each, the SIL Open Font License, the Apache License 2.0).
+
 Its generators (their rules, tables, texts and draws) are ported to C# from these programs, each under the MIT License
 (its text follows):
 
 ALttP: Randomizer's generator - https://github.com/sporchia/alttp_vt_randomizer
   Copyright (c) 2016 sporchia
 A Link to the Past Entrance Randomizer - https://github.com/cassidoxa/ALttPEntranceRandomizer
+  Copyright (c) 2017 LLCoolDave
+ALttP Door Randomizer (its map of the dungeons' rooms) - https://github.com/aerinon/ALttPDoorRandomizer
   Copyright (c) 2017 LLCoolDave
 Enemizer - https://github.com/Zarby89/Enemizer
   Copyright (c) 2023 Zarby89

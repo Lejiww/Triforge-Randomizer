@@ -21,6 +21,19 @@ public sealed class SeenRecord
     /// <summary>The medallion read on the sign of Misery Mire, of Turtle Rock.</summary>
     public bool Mire { get; set; }
     public bool TurtleRock { get; set; }
+    /// <summary>What the player wrote on squares of the tracker's map: <see cref="PlayerMarks"/>'s words, or the item one needs there.</summary>
+    public Dictionary<string, string> Marks { get; set; } = new();
+}
+
+/// <summary>What a player may write on a square of the tracker's map, beside the name of an item.</summary>
+internal static class PlayerMarks
+{
+    /// <summary>To come back to, and left aside (drawn as done).</summary>
+    public const string Back = "back", Aside = "aside";
+
+    /// <summary>The items one may lack somewhere.</summary>
+    public static readonly string[] Needs = ["Hookshot", "Hammer", "Lamp", "Bomb", "Bow", "FireRod", "IceRod", "CaneOfSomaria", "PegasusBoots", "Flippers", "PowerGlove", "TitansMitt", "MoonPearl",
+        "MagicMirror", "OcarinaInactive", "BookOfMudora", "Bottle", "Mushroom", "Cape", "CaneOfByrna", "Bombos", "Ether", "Quake", "L1Sword"];
 }
 
 /// <summary>
@@ -85,6 +98,19 @@ internal sealed class Discoveries
     {
         _ctx.FileData.Set("Seen", Seen);
         Version++;
+    }
+
+    /// <summary>The player's own mark on a square of the map, null for none.</summary>
+    public string MarkOn(string square) => Seen.Marks?.GetValueOrDefault(square);
+
+    public void Mark(string square, string mark)
+    {
+        Seen.Marks ??= new();
+        if (string.IsNullOrEmpty(mark) ? !Seen.Marks.Remove(square) : Seen.Marks.GetValueOrDefault(square) == mark)
+            return;
+        if (!string.IsNullOrEmpty(mark))
+            Seen.Marks[square] = mark;
+        Keep();
     }
 
     // ---- what is seen -------------------------------------------------------------------------------------------------

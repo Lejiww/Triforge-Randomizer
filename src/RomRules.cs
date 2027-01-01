@@ -275,7 +275,7 @@ internal sealed class RomRules
     };
 
     /// <summary>The bottle the pond's fairy gives back, by the seed.</summary>
-    public string PondBottle(ItemSource from) => Rom == null || from.Kind != ItemSourceKind.Sprite || from.Room is not { } room ? null
+    public string PondBottle(ItemSource from) => Rom == null || from.Kind != ItemSourceKind.Sprite || from.Pot != null || from.Room is not { } room ? null
         : room.Id == RoomId.PyramidFairy ? _seed().Items.GetValueOrDefault("Pyramid Bottle", "BottleWithGreenPotion")
         : room.Id == RoomId.WaterfallOfWishingAndStorytellerCave3 ? _seed().Items.GetValueOrDefault("Waterfall Bottle", "BottleWithGreenPotion") : null;
 

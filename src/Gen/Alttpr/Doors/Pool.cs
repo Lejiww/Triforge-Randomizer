@@ -59,9 +59,11 @@ internal sealed class Pool(World world, Draws draws, Links links)
         world.ItemPool.AddRange(Item.Of(pool.Concat(placed.Select(p => p.Item))));
         if (world.Swords == "assured")
             world.ItemPool.Add(new Item("Fighter Sword"));
-        if (world.Keysanity)
-            world.ItemPool.AddRange(world.Dungeons.SelectMany(d => d.Items));
+        world.ItemPool.AddRange(world.Dungeons.SelectMany(d => d.Items).Where(world.IsWild));
     }
+
+    // What the pots that are places hid, to be found too; the keys are their dungeons' own, unless one key opens every door.
+    private IEnumerable<string> OfPots() => Pots.Of(world.Wishes.Pots).Where(p => p.Holds != 'n' && (!p.HasKey || world.Retro)).Select(p => Pots.ItemOf(p, true));
 
     public void Make()
     {
@@ -75,8 +77,8 @@ internal sealed class Pool(World world, Draws draws, Links links)
         foreach (var (location, item) in placed)
             world.PushEvent(location, item);
         world.TreasureHuntCount = world.Goal switch { "triforcehunt" => 20, "ganonhunt" => 40, _ => 0 };
-        if (world.Keysanity)
-            world.ItemPool.AddRange(world.Dungeons.SelectMany(d => d.Items));
+        world.ItemPool.AddRange(world.Dungeons.SelectMany(d => d.Items).Where(world.IsWild));
+        world.ItemPool.AddRange(Item.Of(OfPots()));
 
         // (one heart, or what makes one, opens the way: some places ask four)
         bool pieces = world.Wishes.Pool == "expert";
@@ -172,7 +174,8 @@ internal sealed class Pool(World world, Draws draws, Links links)
     /// <summary>Five caves that hold nothing of worth: one gives a sword, the others a heart or a potion.</summary>
     private void SetUpTakeAnys()
     {
-        var regions = draws.Some(s_takeAnys.Where(r => world.Mode != "inverted" || r != "Dark Sanctuary Hint").ToList(), 5);
+        // (such a cave takes the place of the one behind the door: none whose pots hold something of the seed)
+        var regions = draws.Some(s_takeAnys.Where(r => (world.Mode != "inverted" || r != "Dark Sanctuary Hint") && !world.Region(r).Locations.Exists(l => l.IsPot)).ToList(), 5);
         var old = Cave("Old Man Sword Cave", "the sword cave", 0xE2, () => (0x58, 0x0112));
         var swords = world.ItemPool.Where(i => i.Type == "Sword").ToList();
         if (swords.Count > 0)

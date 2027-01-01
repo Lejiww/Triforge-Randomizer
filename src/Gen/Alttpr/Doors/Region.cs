@@ -54,7 +54,7 @@ internal sealed class Region(string name, RegionType type, string hint)
     public bool CanFill(Item item)
     {
         bool withZelda = World.Mode == "standard" && item.Name == "Small Key (Escape)";
-        if (withZelda || (item.IsKey || item.IsMap || item.IsCompass) && !World.Keysanity)
+        if (withZelda || (item.IsKey || item.IsMap || item.IsCompass) && !World.IsWild(item))
             return Dungeon != null && Dungeon.Owns(item);
         return true;
     }
@@ -109,6 +109,9 @@ internal sealed class Location(string name, Place place, Region parent)
     public string Hint => place.Hint ?? "Hyrule";
     public Item Item { get; set; }
 
+    /// <summary>A pot, not a place the game itself gives something at.</summary>
+    public bool IsPot { get; init; }
+
     /// <summary>What it gives opens the way, whatever it is: taken as soon as it can be.</summary>
     public bool Event { get; set; }
 
@@ -122,7 +125,7 @@ internal sealed class Location(string name, Place place, Region parent)
     public bool CanReach(State state) => parent.CanReach(state) && AccessRule(state);
 
     /// <summary>The same place in another world.</summary>
-    public Location In(Region region) => new(name, place, region) { AccessRule = AccessRule, AlwaysAllow = AlwaysAllow, ItemRule = ItemRule };
+    public Location In(Region region) => new(name, place, region) { AccessRule = AccessRule, AlwaysAllow = AlwaysAllow, ItemRule = ItemRule, IsPot = IsPot };
 
     public override string ToString() => name;
 }

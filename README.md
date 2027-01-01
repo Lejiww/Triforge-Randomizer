@@ -1,4 +1,4 @@
-![Randomizer](Package/banner.png)
+<img src="Package/icon.png" alt="Randomizer" width="128">
 
 # Randomizer (beta)
 
@@ -12,10 +12,13 @@ online with others.
 It is a beta: whole games were played with it, but it is large and still young. Save often, and do not use it yet for a race that counts.
 
 - **Two randomizers**: ALttPR, with its presets and its Customizer, and Archipelago, with all its settings for A Link to the Past.
-- **Much more than the items**: entrances, bosses, enemies, pots, shops, keys and prizes can be shuffled too. Standard, Open, Inverted and Retro.
+- **Much more than the items**: entrances, bosses, enemies, shops, keys and prizes can be shuffled too. Standard, Open, Inverted and Retro.
+- **The pots too**: an item of the seed may be under any of the 802 pots of the world, or only under those you choose. A star shows each one left.
 - **Their files open here**: seeds, spoilers, patches and settings; a seed of alttpr.com by its link. Yours are saved in the same formats.
 - **Online**: a game of Archipelago, with players of other games too.
 - **A tracker**: the map of what is left. It knows only what you have seen, and answers "Where can I go?".
+- **Your trackers while you play**: round the game, in a window of their own or in your stream, with a place for your camera. 34 scenes, 43 designs,
+  each part of them yours to change.
 - **Comfort**: heart color, menu speed, fewer flashes, shuffled colors and sounds, characters to play instead of Link.
 - **Every screen** is used with a controller, a keyboard, a mouse or the fingers.
 
@@ -23,7 +26,7 @@ It is a beta: whole games were played with it, but it is large and still young. 
 
 ## Get it
 
-In Triforge's launcher, on the **Browse** page. It needs Triforge 1.11.0 or newer, and your own copy of the game, as Triforge itself.
+In Triforge's launcher, on the **Browse** page. It needs Triforge 1.15.0 or newer, and your own copy of the game, as Triforge itself.
 [Installation](https://github.com/Lejiww/Triforge-Randomizer/wiki/Installation)
 
 ## First steps
@@ -41,18 +44,20 @@ The whole of it, with the buttons: [First seed](https://github.com/Lejiww/Trifor
 
 | Card | Among its settings |
 |---|---|
-| **ALttPR** | World state, goal, crystals asked, dungeon items, entrances, bosses, enemies, swords, item pool, hints, glitches, spoiler, race. Six presets, and a seed of the day |
+| **ALttPR** | World state, goal, crystals asked, dungeon items, pots, entrances, bosses, enemies, swords, item pool, hints, glitches, spoiler, race. Six presets, and a seed of the day |
 | **Archipelago** | The same kinds of settings, and shops, timers, bees and traps, keys in pots, items kept in your own world. Nearly every one can be left to chance |
 
-In the options of the game, tab **MODS**, **Randomizer** holds your seeds, the tracker, the comfort and the online game.
+In the options of the game, tab **MODS**, **Randomizer** holds your seeds, the tracker, your trackers, the comfort and the online game.
 
 | To know | Page of the wiki |
 |---|---|
 | How a seed is made, the presets, the codes | [Making a seed](https://github.com/Lejiww/Triforge-Randomizer/wiki/Making-a-Seed) |
 | Every setting, its choices, its default | [ALttPR](https://github.com/Lejiww/Triforge-Randomizer/wiki/ALttPR-Settings), [the Customizer](https://github.com/Lejiww/Triforge-Randomizer/wiki/Customizer), [Archipelago](https://github.com/Lejiww/Triforge-Randomizer/wiki/Archipelago-Settings) |
+| The pots of the whole world | [Pots](https://github.com/Lejiww/Triforge-Randomizer/wiki/Pots) |
 | The files it opens and saves | [Opening and sharing seeds](https://github.com/Lejiww/Triforge-Randomizer/wiki/Opening-and-Sharing-Seeds) |
 | A game with others, step by step | [Playing online](https://github.com/Lejiww/Triforge-Randomizer/wiki/Playing-Online) |
 | The map of what is left | [Tracker](https://github.com/Lejiww/Triforge-Randomizer/wiki/Tracker) |
+| What you have, round the game or in your stream | [My trackers](https://github.com/Lejiww/Triforge-Randomizer/wiki/My-Trackers), [Trackers for streamers](https://github.com/Lejiww/Triforge-Randomizer/wiki/Trackers-for-Streamers) |
 | What changes in the game | [While you play](https://github.com/Lejiww/Triforge-Randomizer/wiki/While-You-Play) |
 | Hearts, colors, sounds, characters | [Looks and comfort](https://github.com/Lejiww/Triforge-Randomizer/wiki/Looks-and-Comfort) |
 | What it does not do | [Known limits](https://github.com/Lejiww/Triforge-Randomizer/wiki/Known-Limits) |
@@ -75,7 +80,7 @@ A game between Triforge players goes through Triforge's own Multiplayer mod, whi
 
 ## Build it
 
-You need the .NET SDK 9 or newer and Triforge 1.11.0 or newer on your computer (Windows, Linux or macOS):
+You need the .NET SDK 9 or newer and Triforge 1.15.0 or newer on your computer (Windows, Linux or macOS):
 
 ```
 git clone https://github.com/Lejiww/Triforge-Randomizer
@@ -95,6 +100,7 @@ The first build asks where your Triforge is, and makes its own copy of it in `.t
 | `Seeds/`, `Roms/` | reads a seed, whoever made it, from any of its files: `.json`, spoiler, `.zip`, patches, a randomized ROM. No ROM is ever written |
 | `Online/`, `OnlineGame.cs`, `MultiworldPlay.cs`, `MultiworldServer.cs` | a game on an Archipelago server, a game between players of Triforge |
 | `Tracking/`, `Tracker.cs` | the tracker: what was seen, and where one can go |
+| `Board/`, `Boards/` | the trackers shown while one plays: their scenes, designs and blocks; then round the game, in a window, on a page |
 | `Looks/`, `Comfort/` | colors, sounds, Link's characters, what the player sets once for all the seeds |
 | `Screens/` | the menus, for the controller, the keyboard, the mouse and the fingers |
 
@@ -116,9 +122,10 @@ The mod is under the MIT license, see [LICENSE](LICENSE). Its generators are por
 
 The draws of [.NET](https://github.com/dotnet/runtime) and of [CPython](https://github.com/python/cpython), and the Mersenne Twister of
 Makoto Matsumoto and Takuji Nishimura, are done again as they are there. The texts of all the licenses are in
-[Package/LICENSES.txt](Package/LICENSES.txt).
+[Package/LICENSES.txt](Package/LICENSES.txt). The fonts of the trackers come from Google Fonts, none of them changed: who made each, and its license, in
+[Package/Fonts/FONTS.txt](Package/Fonts/FONTS.txt).
 
 The sentences the seeds put in the game are theirs, a few of them reworded. None of them answers for this mod: please do not report its
 faults to them.
 
-Thank you to the players whose reports and ideas made it better: Azzco, Doenbo, DrDiabetus, Ficus117, Greengamer077 and NeoSephiroth.
+Thank you to the players whose reports and ideas made it better: Aki Iwata, Azzco, Doenbo, DrDiabetus, Ficus117, Greengamer077 and NeoSephiroth.

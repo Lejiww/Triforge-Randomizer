@@ -145,6 +145,8 @@ internal sealed class RomImage
         Decipher(0x180000, 32, key);
         Decipher(0x180140, 32, key);
         Join(Chests, key);
+        if (Alttpr.Doors.Pots.AreIn(this))
+            Decipher(Alttpr.Doors.Pots.Table, Alttpr.Doors.Pots.TableSize, key);
         if (!Archipelago)
             return;
         Decipher(0xeda1, 8, key);      // (the chest game's prizes)

@@ -17,7 +17,7 @@ internal static class SettingsCode
         if (list == OptionLists.Triforge)
             return TriforgeOptions.Back(settings).Code;
         BigInteger n = BigInteger.Zero;
-        for (int i = 0; i < list.Options.Length; i++)
+        foreach (int i in Order(list))
         {
             var option = list.Options[i];
             if (option.Kept || option.Label)
@@ -58,9 +58,10 @@ internal static class SettingsCode
         foreach (int c in code.Skip(1).Take(code.Count - 2))
             n = n * 32 + c;
         var settings = list.Default.Copy();
+        var order = Order(list);
         for (int i = list.Options.Length - 1; list.EveryValue ? i >= 0 : n > 0; i--)
         {
-            int at = i;
+            int at = order[i];
             if (!list.EveryValue)
             {
                 at = (int)(n % (list.Options.Length + 1)) - 1;
@@ -80,6 +81,9 @@ internal static class SettingsCode
 
     /// <summary>How many items the codes of these settings have, null when it depends on what they change.</summary>
     public static int? Length(OptionList list) => list == OptionLists.Triforge ? Gen.Settings.SettingsCodeLength : list.EveryValue ? LengthOf(list) + 2 : null;
+
+    // those that came later first: at their defaults they count for nothing, and the codes of before are the same
+    private static int[] Order(OptionList list) => [.. Enumerable.Range(0, list.Options.Length).OrderBy(i => !list.EveryValue || !list.Options[i].Later)];
 
     private static int LengthOf(OptionList list)
     {

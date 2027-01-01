@@ -158,6 +158,14 @@ internal sealed class Spots
                 shop.Places.Add(name);
                 counted.Remove(name);
             }
+        if (SeedLogic.PotsOf(record) != Alttpr.Doors.Pots.Off)
+            foreach (var pot in Alttpr.Doors.Pots.All)
+                if (counted.Contains(pot.Name) && Alttpr.Doors.Pots.RegionOf(pot) is var region && (_by.GetValueOrDefault(region) ?? _by.GetValueOrDefault("Inverted " + region)
+                    ?? _by.GetValueOrDefault(region + (pot.Name.Contains("(top)") ? " (Top)" : " (Bottom)"))) is { } place)   // (a cave the map has in two)
+                {
+                    place.Places.Add(pot.Name);
+                    counted.Remove(pot.Name);
+                }
         _caves = record.TakeAnys.FindAll(t => counted.Remove(t.Name));
         // (the sanctuary has a door of its own, its chest is not looked for in the castle)
         if (_insides.Find(i => i.Places.Contains("Sanctuary")) is { } castle)

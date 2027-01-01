@@ -17,6 +17,7 @@ internal sealed class RomHud
     private SeedRecord _of;
     private Dictionary<int, List<string>> _places;   // the locations of each dungeon
     private List<string> _all;
+    private bool _withPots;
 
     public RomHud(Func<SeedRecord> seed, Func<string, bool> taken, Goals goals, RunClock clock, PlayerComfort comfort) =>
         (_seed, _taken, _goals, _clock, _comfort) = (seed, taken, goals, clock, comfort);
@@ -128,9 +129,12 @@ internal sealed class RomHud
         var places = _comfort.Of("dungeon_counters") switch { "always" => CountShown.Always, "compass" => CountShown.OnceFound, "never" => CountShown.Never, _ => counters.Places };
         if (!_clock.Runs && (places == CountShown.Always || places == CountShown.OnceFound && here.HasCompass))
         {
-            Number(_places.GetValueOrDefault(counted)?.Count(_taken) ?? 0, 2, 10 * 8, Row2);
+            // (the seed's own numbers know nothing of its pots; a dungeon may have more than 99 places with them)
+            int taken = _places.GetValueOrDefault(counted)?.Count(_taken) ?? 0, there = _places.GetValueOrDefault(counted)?.Count ?? 0;
+            int all = counters.PlacesOf[counted] is > 0 and var said && !_withPots ? said : there, digits = all > 99 ? 3 : 2;
+            Number(taken, digits, (12 - digits) * 8, Row2);
             Draw('/', 12 * 8, Row2);
-            Number(counters.PlacesOf[counted] is > 0 and var all ? all : _places.GetValueOrDefault(counted)?.Count ?? 0, 2, 13 * 8, Row2);
+            Number(all, digits, 13 * 8, Row2);
         }
         if (counters.Keys == CountShown.Always || counters.Keys == CountShown.OnceFound && here.HasMap)
         {
@@ -148,6 +152,7 @@ internal sealed class RomHud
         if (ReferenceEquals(_of, _seed()))
             return;
         _of = _seed();
+        _withPots = Tracking.SeedLogic.PotsOf(_of) != Alttpr.Doors.Pots.Off;
         _all = _of.Items.Keys.Where(l => Locations.All.Contains(l) && !Roms.RomLocations.IsOwnPrize(l, _of.Rules)).ToList();
         _places = _all.Where(l => l is not ("Link's Uncle" or "Secret Passage")).Select(l => (Place: l, Of: DungeonItems.Of("Key" + Roms.RomLocations.Dungeon(l))))
             .Where(l => l.Of != null).GroupBy(l => l.Of.Value.Dungeon).ToDictionary(g => g.Key, g => g.Select(l => l.Place).ToList());

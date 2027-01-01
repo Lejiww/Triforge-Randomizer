@@ -25,6 +25,11 @@ internal static class SeedRom
             else
                 problems.Add($"an item the mod does not know (0x{number:x2})");
         }
+        foreach (var (pot, item) in Alttpr.Doors.Pots.Read(rom))
+            if (item != null)
+                seed.Items[pot] = item;
+            else
+                problems.Add("something in a pot the mod does not know");
         if (unsaid > 0)
             problems.Add(unsaid == locations.Count ? "no items in the file" : $"{unsaid} locations the file says nothing of");
 

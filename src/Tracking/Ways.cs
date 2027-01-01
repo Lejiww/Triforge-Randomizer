@@ -43,7 +43,7 @@ internal sealed class Ways
     public static string NameOf(ShopRecord shop, SeedRecord seed) =>
         seed.Origin == SeedOrigin.Archipelago && Archipelago.Shops.Numbers.FirstOrDefault(n => n.Value == Archipelago.Shops.First + shop.First).Key is { } place ? place[..place.LastIndexOf(' ')]
         // (the site says the door it is behind, in the order of its shops)
-        : seed.Origin == SeedOrigin.Alttpr && seed.Entrances != null && seed.Shops.Count == Alttpr.Doors.World.ShopNames.Length ? Alttpr.Doors.World.ShopNames[seed.Shops.IndexOf(shop)]
+        : seed.Origin == SeedOrigin.Alttpr && (seed.Entrances != null || SeedLogic.PotsOf(seed) != Alttpr.Doors.Pots.Off) && seed.Shops.Count == Alttpr.Doors.World.ShopNames.Length ? Alttpr.Doors.World.ShopNames[seed.Shops.IndexOf(shop)]
         : shop.Region == "Dark World Shop" ? "Village of Outcasts Shop" : shop.Region;
 
     /// <summary>The cave of choice behind a door.</summary>

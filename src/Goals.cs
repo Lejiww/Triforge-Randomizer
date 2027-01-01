@@ -56,8 +56,8 @@ internal sealed class Goals
     // ---- what is done ---------------------------------------------------------------------------------------------
     private static int Crystals => Game.Items.Crystals.Count(c => c.Has);
     private static int Pendants => Game.Items.Pendants.Count(p => p.Has);
-    private static bool Agahnim1 => Game.Story.Progress >= StoryProgress.AgahnimBeaten;
-    private static bool Agahnim2 => (Game.World.Areas[AreaId.Pyramid].Flags & 0x20) != 0;   // his fall made the pyramid's hole
+    public static bool Agahnim1 => Game.Story.Progress >= StoryProgress.AgahnimBeaten;
+    public static bool Agahnim2 => (Game.World.Areas[AreaId.Pyramid].Flags & 0x20) != 0;   // his fall made the pyramid's hole
     private static bool AllPrizes => Pendants == 3 && Crystals == 7;
 
     /// <summary>The pieces of the Triforce found in this game file.</summary>
@@ -72,10 +72,12 @@ internal sealed class Goals
     private const int BossBeaten = 0x800;   // in a room's flags
 
     /// <summary>The bosses beaten in the dungeons that hold a crystal.</summary>
+    public static int Bosses => CrystalBosses;
     private static int CrystalBosses => s_bossRooms.Count(d =>
         Game.World.Dungeons[d.Key].Prize?.Kind == PrizeKind.Crystal && (Game.World.Rooms[d.Value].Flags & BossBeaten) != 0);
 
     /// <summary>The dungeons beaten: a boss's, or one of Agahnim's two towers.</summary>
+    public static int Dungeons => DungeonsDone;
     private static int DungeonsDone => s_bossRooms.Values.Concat(s_agahnims).Count(room => (Game.World.Rooms[room].Flags & BossBeaten) != 0);
     private static readonly RoomId[] s_agahnims = { (RoomId)0x20, RoomId.GanonsTower7FAgahnim };
 

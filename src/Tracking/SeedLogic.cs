@@ -27,6 +27,9 @@ internal sealed record SeedLogic
     /// <summary>The keys of the pots and of the enemies are items of the seed.</summary>
     public bool KeyDrops { get; init; }
 
+    /// <summary>The pots that are places of the seed (<see cref="Alttpr.Doors.Pots.Of"/>).</summary>
+    public string Pots { get; init; } = Alttpr.Doors.Pots.Off;
+
     /// <summary>A seed of alttpr.com: its settings. Two of them when it does not tell all: what
     /// asks the most, what asks the least.</summary>
     public List<OptionSet> Site { get; init; }
@@ -66,6 +69,7 @@ internal sealed record SeedLogic
             FoesHealth = Option("enemy_health", "default"),
             Pool = record.Origin == SeedOrigin.Archipelago && Option("item_pool", "normal") is ("easy" or "hard" or "expert") and var pool ? pool : "normal",
             Site = record.Origin == SeedOrigin.Alttpr ? SiteOf(record, seed) : null,
+            Pots = PotsOf(record),
             KeyDrops = record.Items.ContainsKey("Eastern Palace - Dark Square Pot Key"),
         };
     }
@@ -73,10 +77,16 @@ internal sealed record SeedLogic
     // (the values of Triforge's setting "entrances", in the order of Gen.Settings)
     private static readonly string[] Entrances = ["none", "simple", "restricted", "full", "crossed", "insanity"];
 
+    /// <summary>The pots that are places of a seed (Archipelago's have the keys of theirs under a rule of its own).</summary>
+    public static string PotsOf(SeedRecord record) => record.Origin == SeedOrigin.Alttpr ? Alttpr.Doors.Pots.SettingOf(record.Items.Keys) : Alttpr.Doors.Pots.Off;
+
     private static List<OptionSet> SiteOf(SeedRecord record, Seed seed)
     {
         if (seed?.Options is { } said)
         {
+            // (a file in the site's own words has none for them)
+            if (PotsOf(record) is var pots && said["pots"] != pots)
+                (said = said.Copy())["pots"] = pots;
             // (customized, its file not telling how: its glitches one by one, what lights the dark...)
             if (seed["difficulty"] != "custom" || said["customizer"].Length > 0)
                 return [said];
@@ -98,7 +108,8 @@ internal sealed record SeedLogic
         var free = strict.Copy();
         (strict["item_placement"], strict["enemy_health"]) = ("basic", "hard");
         free["item_placement"] = "advanced";
-        if (rules.FirstSave?.GetValueOrDefault(0x355) > 0)
+        strict["pots"] = free["pots"] = PotsOf(record);
+        if (rules.FirstSave?.GetValueOrDefault(0x355) > 0 && free["pots"] == Alttpr.Doors.Pots.Off)
             free["glitches_required"] = "major_glitches";
         return [strict, free];
     }

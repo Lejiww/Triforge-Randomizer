@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Randomizer.Archipelago;
+using Randomizer.Options;
 using Randomizer.Tracking;
 using Triforge.Api;
 using Triforge.Presentation.Ui;
@@ -10,12 +11,13 @@ namespace Randomizer;
 /// The tracker of the seed played: the map of what is left on the left, what Link has and what he knows of the
 /// dungeons on the right, or the places of the square under the cursor. While Y is held, where he can go.
 /// Controller: the directions go from square to square, L / R from one world to the other, A shows the places of the square, B
-/// goes back. On a phone the two worlds are side by side.
+/// goes back; Select writes a mark on the square (to come back to, left aside, what one needs there) or goes to the player's trackers.
+/// On a phone the two worlds are side by side.
 /// </summary>
 internal sealed class TrackerScreen : ModHdScreen
 {
     private static readonly Color s_left = new(0xF4, 0xE8, 0xC8), s_seen = new(0xF2, 0x9A, 0x24), s_done = new(0x8C, 0x84, 0x78), s_edge = new(0x14, 0x0E, 0x08),
-        s_yes = new(0x8E, 0xE0, 0x5E), s_part = new(0xF0, 0xA8, 0x48), s_partDark = new(0x5E, 0x3A, 0x10), s_no = new(0xB4, 0x3A, 0x32), s_unknown = new(0xBE, 0xB6, 0xA6);
+        s_yes = new(0x8E, 0xE0, 0x5E), s_part = new(0xF0, 0xA8, 0x48), s_partDark = new(0x5E, 0x3A, 0x10), s_no = new(0xB4, 0x3A, 0x32), s_unknown = new(0xBE, 0xB6, 0xA6), s_note = new(0xFF, 0xE0, 0x70);
 
     private readonly RandomizerMod _mod;
     private readonly Tracker _tracker;
@@ -29,6 +31,7 @@ internal sealed class TrackerScreen : ModHdScreen
     private Rectangle _hold;
     private int _page, _pages = 1;
     private double _refreshed = -1;
+    private ValuePicker _menu;      // what to write on the square
 
     /// <summary>A square as it is on the screen.</summary>
     private sealed class Mark
@@ -37,7 +40,10 @@ internal sealed class TrackerScreen : ModHdScreen
         public List<string> Left, Seen;
         public Vector2 At;
         public float Size, Wide;   // (its height, its width)
-        public bool Done => Spot.Door == null && Left.Count == 0;
+        public string Note;        // what the player wrote on it
+        public bool Empty => Spot.Door == null && Left.Count == 0;
+        public bool Done => Empty || Note == PlayerMarks.Aside;
+        public bool Shows => Note != null && Note != PlayerMarks.Aside && !Empty;
         public Rectangle Box => new((int)MathF.Round(At.X - Wide / 2), (int)MathF.Round(At.Y - Size / 2), (int)Wide, (int)Size);
     }
 
@@ -83,6 +89,14 @@ internal sealed class TrackerScreen : ModHdScreen
             _refreshed = Age;
             _tracker.Refresh();
         }
+        if (_menu != null)
+        {
+            var menu = _menu;
+            if (menu.Update(input) && _menu == menu)
+                _menu = null;
+            _opening = _tracker.Control.IsHeldNow;
+            return;
+        }
         _held = input.HoldsPageUp || input.PressedAt is { } at && _hold.Contains(at);
         _answers = _held ? _tracker.Ask() : null;
         if (input.Up) Go(new(0, -1));
@@ -91,6 +105,11 @@ internal sealed class TrackerScreen : ModHdScreen
         if (input.Right) Go(new(1, 0));
         if (input.PrevTab || input.NextTab) OtherWorld();
         if (input.Confirm) Toggle();
+        if (input.Select)
+        {
+            Write();
+            return;
+        }
         if (input.PageDown && _pages > 1)
         {
             _page = (_page + 1) % _pages;
@@ -125,6 +144,41 @@ internal sealed class TrackerScreen : ModHdScreen
         _lists = !_lists;
         _page = 0;
         Look.Chosen();
+    }
+
+    // What the player may write on the square under the cursor, and the way to their trackers.
+    private void Write()
+    {
+        var all = new List<Choice>();
+        if (Now is { Empty: false } mark)
+        {
+            string note = mark.Note;
+            if (note != PlayerMarks.Back) all.Add(new("mark:" + PlayerMarks.Back, "Come back here", "A golden frame round it, here and on your trackers."));
+            if (note != PlayerMarks.Aside) all.Add(new("mark:" + PlayerMarks.Aside, "Leave it aside", "Drawn as done: you will not go there."));
+            all.Add(new("needs", "I need an item here", "Its picture beside it."));
+            if (note != null) all.Add(new("mark:", "Take the mark away"));
+        }
+        all.Add(new("boards", "My trackers", "Round the game, in a window or in your stream."));
+        Pick(Now == null ? "Tracker" : Title(Now.Spot), all, null, what =>
+        {
+            if (what == "boards")
+                Game.Ui.Screens.Open(new BoardsScreen(_mod));
+            else if (what == "needs")
+                Pick("I need", PlayerMarks.Needs.Select(item => new Choice("mark:" + item, Seed.Pretty(item))), "mark:" + Now.Note, what => Note(what[5..]));
+            else
+                Note(what[5..]);
+        });
+    }
+
+    private void Pick(string name, IEnumerable<Choice> choices, string was, Action<string> done) =>
+        _menu = new ValuePicker(new Option { Key = "mark", Name = name, Kind = OptionKind.Choice, Choices = choices.ToArray() }, was, done);
+
+    private void Note(string mark)
+    {
+        if (Now is not { } now)
+            return;
+        _tracker.Mark(now.Spot, mark);
+        _tracker.Refresh();
     }
 
     private void To(Mark mark)
@@ -194,7 +248,7 @@ internal sealed class TrackerScreen : ModHdScreen
                 var left = s.Behind.Where(place => !Sight.Taken.Contains(place)).ToList();
                 return new Mark
                 {
-                    Spot = s, Left = left, Seen = left.Where(Sight.Seen.ContainsKey).ToList(),
+                    Spot = s, Note = _tracker.MarkOn(s), Left = left, Seen = left.Where(Sight.Seen.ContainsKey).ToList(),
                     At = new(map.X + s.X * map.Width / (float)WorldPicture.Side, map.Y + s.Y * map.Height / (float)WorldPicture.Side),
                 };
             }).ToList();
@@ -261,6 +315,7 @@ internal sealed class TrackerScreen : ModHdScreen
             DrawPhone(p);
         else
             DrawWide(p);
+        _menu?.Draw(p);
     }
 
     private void Nothing(UiPainter p)
@@ -299,7 +354,8 @@ internal sealed class TrackerScreen : ModHdScreen
         {
             string other = _dark ? "Light World" : "Dark World";
             var hold = new Press("Hold: where can I go?", Look.Kind.Plain, () => { });
-            Press[] able = _lists ? [new("What you have", Look.Kind.Main, Toggle), new(other, Look.Kind.Plain, OtherWorld), hold] : [new(other, Look.Kind.Main, OtherWorld), hold];
+            Press[] able = _lists ? [new("What you have", Look.Kind.Main, Toggle), new("Mark it", Look.Kind.Plain, Write), new(other, Look.Kind.Plain, OtherWorld), hold]
+                : [new(other, Look.Kind.Main, OtherWorld), new("My trackers", Look.Kind.Plain, () => Game.Ui.Screens.Open(new BoardsScreen(_mod))), hold];
             Phone.Foot(p, _held ? "" : "Tap a square to see its places.", Look.Soft, _clicks, null, able);
             _hold = _clicks[^1].Rect;
             return;
@@ -309,6 +365,7 @@ internal sealed class TrackerScreen : ModHdScreen
             keys.Add((new[] { "PageDown" }, "More"));
         keys.Add((new[] { "PrevTab", "NextTab" }, "Light / Dark World"));
         keys.Add((new[] { "PageUp" }, "Where can I go? (hold)"));
+        keys.Add((new[] { "Select" }, "Mark it, trackers"));
         keys.Add((new[] { "Back" }, "Back"));
         Look.Keys(p, keys.ToArray());
     }
@@ -349,11 +406,11 @@ internal sealed class TrackerScreen : ModHdScreen
             Phone.Foot(p, help, Look.Soft, _clicks, null, new Press("Map", Look.Kind.Main, Toggle, "Confirm"));
         else
         {
-            Phone.Foot(p, help, Look.Soft, _clicks, null, new("What you have", Look.Kind.Main, Toggle, "Confirm"), new("Hold: where can I go?", Look.Kind.Plain, () => { }, "PageUp"));
+            Phone.Foot(p, help, Look.Soft, _clicks, null, new("What you have", Look.Kind.Main, Toggle, "Confirm"), new("Mark it", Look.Kind.Plain, Write, "Select"), new("Hold: where can I go?", Look.Kind.Plain, () => { }, "PageUp"));
             _hold = _clicks[^1].Rect;
         }
         Look.Keys(p, _lists ? [(["Confirm"], "Map"), (["Back"], "Back")]
-            : [(["UpDown", "LeftRight"], "Move"), (["Confirm"], "What you have"), (["PrevTab", "NextTab"], "World"), (["PageUp"], "Where can I go? (hold)"), (["Back"], "Back")]);
+            : [(["UpDown", "LeftRight"], "Move"), (["Confirm"], "What you have"), (["PrevTab", "NextTab"], "World"), (["PageUp"], "Where can I go? (hold)"), (["Select"], "Mark it, trackers"), (["Back"], "Back")]);
     }
 
     private void DrawMap(UiPainter p, bool dark, Rectangle map)
@@ -425,11 +482,22 @@ internal sealed class TrackerScreen : ModHdScreen
                 Letters(p, new Rectangle(box.X, box.Y, box.Width - side + edge, side), State.Way, letters);
                 Square(p, new Rectangle(box.Right - side, box.Y, side, side), state, number, item);
             }
+            if (mark.Shows)
+                p.Frame(new Rectangle(box.X - 2, box.Y - 2, box.Width + 4, box.Height + 4), s_note, Math.Max(2, (int)(2 * p.S)));
             if (mark == now)
                 p.Ringed(box);
             else if (Same(mark))
                 p.Frame(new Rectangle(box.X - 2, box.Y - 2, box.Width + 4, box.Height + 4), UiTheme.Gold, Math.Max(2, (int)(2 * p.S)));
         }
+        // (over every square: what one needs somewhere)
+        foreach (var mark in _marks)
+            if (mark.Shows && mark.Note != PlayerMarks.Back && Picture(mark.Note) is { } needed)
+            {
+                int icon = 16 * Math.Max(1, (int)MathF.Round(20 * p.S / 16));
+                var at = new Rectangle(Math.Min(mark.Box.Right - icon / 3, within.Right - icon), Math.Max(mark.Box.Y - icon * 2 / 3, within.Y), icon, icon);
+                p.Fill(new Rectangle(at.X - 1, at.Y - 1, icon + 2, icon + 2), s_edge * 0.8f);
+                p.Image(needed, 0, at);
+            }
         if (now != null)
             Name(p, now, within);
     }
@@ -567,6 +635,12 @@ internal sealed class TrackerScreen : ModHdScreen
             p.Paragraph(say, x, y + 4 * S, w, Look.Soft, UiTextSize.Normal);
             return;
         }
+        string wrote = mark.Note switch { null => null, PlayerMarks.Back => "You wrote: come back here", PlayerMarks.Aside => "You left it aside", _ => $"You wrote: needs {Seed.Pretty(mark.Note)}" };
+        if (wrote != null)
+        {
+            Look.Fit(p, wrote, x, y + lh / 2, w, s_note, UiTextSize.Small);
+            y += lh + 2 * S;
+        }
         int done = mark.Spot.Behind.Count - mark.Left.Count;
         string count1 = mark.Spot.Behind.Count == 0 ? "Nothing to find here, but it goes through" : mark.Left.Count == 0 ? "All done" : done == 0 ? $"{mark.Left.Count} left" : $"{mark.Left.Count} left, {done} done";
         Look.Fit(p, count1, x, y + lh / 2, w, UiTheme.Dim, UiTextSize.Small);
@@ -586,7 +660,7 @@ internal sealed class TrackerScreen : ModHdScreen
         }
         y += 6 * S;
         float row = Math.Max(lh + 12 * S, 30 * S), box = MathF.Round(20 * S);
-        var places = mark.Left.Concat(mark.Spot.Behind.Except(mark.Left)).ToList();
+        var places = RowsOf(mark);
         int fit = Math.Max(1, (int)((r.Bottom - 8 * S - y) / row));
         if (places.Count > fit)
         {
@@ -600,14 +674,31 @@ internal sealed class TrackerScreen : ModHdScreen
         }
         else
             _page = 0;
-        foreach (string place in places.Skip(_page * fit).Take(fit))
+        foreach (var (place, pots) in places.Skip(_page * fit).Take(fit))
         {
-            bool left = mark.Left.Contains(place);
-            string item = left ? Sight.Seen.GetValueOrDefault(place) : Sight.Held.GetValueOrDefault(place);
-            var state = !left ? State.Done : _answers != null ? Of(_answers.Of(place)) : item != null ? State.Seen : State.Left;
+            var behind = pots?.FindAll(mark.Left.Contains);
+            bool left = behind?.Count > 0 || mark.Left.Contains(place);
+            string item = pots != null ? null : left ? Sight.Seen.GetValueOrDefault(place) : Sight.Held.GetValueOrDefault(place);
+            var open = _answers == null ? null : behind?.FindAll(pot => _answers.Of(pot) == Reach.Yes);
+            var state = !left ? State.Done : _answers == null ? item != null ? State.Seen : State.Left : behind == null ? Of(_answers.Of(place))
+                : open.Count > 0 ? State.Yes : behind.Exists(pot => _answers.Of(pot) == Reach.Maybe) ? State.Unknown : State.No;
             float size = state == State.Done ? MathF.Round(box * 0.7f) : box, cy = y + row / 2;
-            Square(p, new Rectangle((int)(x + (box - size) / 2), (int)(cy - size / 2), (int)size, (int)size), state, "");
+            Square(p, new Rectangle((int)(x + (box - size) / 2), (int)(cy - size / 2), (int)size, (int)size), state, behind == null ? "" : $"{(open ?? behind).Count}");
             float tx = x + box + 9 * S, room = r.Right - 14 * S - tx;
+            if (pots != null)
+            {
+                string many = left && behind.Count < pots.Count ? $"{behind.Count} of {pots.Count} pots" : pots.Count == 1 ? "1 pot" : $"{pots.Count} pots";
+                float wide = p.Measure(many, UiTextSize.Small).X;
+                if (place.Length == 0)
+                    Look.Fit(p, many, tx, cy, room, left ? UiTheme.Text : UiTheme.Faint, UiTextSize.Small);
+                else
+                {
+                    p.Text(many, r.Right - 14 * S - wide, cy - lh / 2, UiTheme.Dim, UiTextSize.Small);
+                    Look.Fit(p, place, tx, cy, room - wide - 8 * S, left ? UiTheme.Text : UiTheme.Faint, UiTextSize.Small);
+                }
+                y += row;
+                continue;
+            }
             if (item != null && Picture(item) is { } picture)
             {
                 int icon = 16 * Math.Max(1, (int)(row * 0.86f / 16));
@@ -620,6 +711,30 @@ internal sealed class TrackerScreen : ModHdScreen
             Look.Fit(p, LabelOf(place, mark.Spot), tx, cy, room, left ? UiTheme.Text : UiTheme.Faint, UiTextSize.Small);
             y += row;
         }
+    }
+
+    // What the panel lists: the places, then the pots, those of a room (or of a part of it) together; what is done at the end.
+    private static List<(string Place, List<string> Pots)> RowsOf(Mark mark)
+    {
+        var rows = new List<(string Place, List<string> Pots)>();
+        var pots = new List<(string Part, int Room, string Name)>();
+        foreach (string place in mark.Left.Concat(mark.Spot.Behind.Except(mark.Left)))
+            if (SeedPots.Named(place) is { } pot)
+                pots.Add((pot.HasKey || place.LastIndexOf(" Pot ") is < 0 ? null : place[..place.LastIndexOf(" Pot ")], pot.Room, place));
+            else
+                rows.Add((place, null));
+        // (one that hides a key has a name of its own: with the others of its room)
+        string PartOf((string Part, int Room, string Name) pot) =>
+            pot.Part ?? pots.Find(other => other.Part != null && other.Room == pot.Room).Part ?? pot.Name.Replace(" Pot Key", "").Replace(" Key Drop", "");
+        var parts = pots.GroupBy(PartOf).OrderBy(g => g.Key.Replace(" -", ""), StringComparer.Ordinal).Select(g => (Place: PartName(g.Key, mark.Spot), Pots: g.Select(pot => pot.Name).ToList())).ToList();
+        bool IsLeft((string Place, List<string> Pots) row) => row.Pots?.Exists(mark.Left.Contains) ?? mark.Left.Contains(row.Place);
+        return [.. rows.Concat(parts).OrderBy(row => IsLeft(row) ? 0 : 1)];
+    }
+
+    private static string PartName(string part, MapSpot spot)
+    {
+        string name = part.EndsWith(" -") ? part[..^2] : LabelOf(part, spot);
+        return name == Named(spot) ? "" : name;
     }
 
     // (in the randomizers' files the names have no apostrophe, and a hole has a name of its own)

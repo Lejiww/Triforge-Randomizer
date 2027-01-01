@@ -46,6 +46,21 @@ internal sealed class WorldPicture
             p.Image(_rows[row], 0, new Rectangle(square.X, square.Y + row * _at, square.Width, _at));
     }
 
+    /// <summary>One more of its screens, in a picture with that side (a multiple of 8).</summary>
+    public void More(int side)
+    {
+        if (side / Screens != _at)
+            (_at, _done) = (side / Screens, 0);
+        if (!Ready)
+            Make(_done++);
+    }
+
+    /// <summary>All its screens are made.</summary>
+    public bool Ready => _done >= Screens * Screens;
+
+    /// <summary>All of it as one picture, once it is ready.</summary>
+    public ModImage Whole() => ModImage.Compose(Screens * _at, Screens * _at, _rows.Select((row, i) => (row, 0, 0, Screens * _at, _at, 0, i * _at, false, false)).ToArray());
+
     // One screen, from the area it is a part of.
     private void Make(int screen)
     {

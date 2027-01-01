@@ -54,6 +54,8 @@ internal sealed class Option
     public Func<string, string> Takes { get; init; }
     /// <summary>What a list or a text shows of itself.</summary>
     public Func<string, string> Shown { get; init; }
+    /// <summary>It came after the others of its list: at its default, the codes and the seeds are those of before.</summary>
+    public bool Later { get; init; }
     /// <summary>Not on the screen of the settings: read, kept and written with them (looks and sounds, set elsewhere).</summary>
     public bool Kept { get; init; }
 

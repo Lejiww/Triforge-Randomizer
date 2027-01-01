@@ -20,6 +20,9 @@ internal static class BossPictures
     /// <summary>Where that boss waits, by the seeds' name of the place; null: nowhere it may be another's.</summary>
     public static string PlaceOf(int dungeon) => s_dungeons.TryGetValue(dungeon, out var d) && d.Place.Length > 0 ? d.Place : null;
 
+    /// <summary>The boss of a dungeon in the game.</summary>
+    public static string NameOf(int dungeon) => s_dungeons.TryGetValue(dungeon, out var d) ? d.Boss : null;
+
     /// <summary>The picture of the boss of a dungeon, by the seed's bosses (null: the game's).</summary>
     public static ModImage Of(int dungeon, IReadOnlyDictionary<string, string> bosses) =>
         s_dungeons.TryGetValue(dungeon, out var d) && s_heads.TryGetValue(bosses?.GetValueOrDefault(d.Place) ?? d.Boss, out var head) ? head : null;
@@ -42,6 +45,9 @@ internal static class BossPictures
     public static readonly ModImage Skull = Mirrored(
         "........", ".....kkk", "...kkwww", "..kwwwww", ".kwwwwww", ".kwwwwww", ".kwkkkww", ".kwkkkkw",
         ".kwkkkww", ".kswwwwk", "..ksswkk", "...kksss", "...kwkwk", "...kwkwk", "....kkkk", "........");
+
+    /// <summary>All the heads, by the bosses' names.</summary>
+    public static IReadOnlyDictionary<string, ModImage> Heads => s_heads;
 
     private static readonly Dictionary<string, ModImage> s_heads = new()
     {

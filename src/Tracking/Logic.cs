@@ -19,7 +19,7 @@ internal abstract class Logic
     public abstract Reach OfDoor(string door);
 
     public static Logic Make(SeedRecord record, SeedLogic logic, Sight sight) => logic.Site == null ? new WorldLogic(record, logic, sight)
-        : record.Entrances == null ? new SiteLogic(record, logic, sight) : new DoorLogic(record, logic, sight);
+        : record.Entrances == null && logic.Pots == Alttpr.Doors.Pots.Off ? new SiteLogic(record, logic, sight) : new DoorLogic(record, logic, sight);
 
     /// <summary>The doors of the seed, null when all of them lead where they always did.</summary>
     public virtual Ways Ways => null;

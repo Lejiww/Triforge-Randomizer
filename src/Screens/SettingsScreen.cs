@@ -327,7 +327,8 @@ internal sealed class SettingsScreen : ModHdScreen
         OptionRows.Groups(p, groups, _groups.Select(g => (g, g == PresetGroup ? null : List.Of(g).Count().ToString())).ToArray(), Array.IndexOf(_groups, Now.Group), _clicks, ToGroup);
         _rows.Draw(p, rows, _lines.Length, i => _lines[i].Group, _at, Math.Max(46 * S, p.LineHeight(UiTextSize.Normal) + 16 * S), (i, r) => DrawRow(p, r, rows, i, false));
         var (title, intro, values, notes) = Help();
-        OptionRows.Help(p, help, title, intro, values, notes);
+        OptionRows.Help(p, help, title, intro, values, notes, Now.Option is { Key: "pots" } pots
+            ? r => PotPictures.Draw(p, r, _settings.IsDrawn(pots.Key) ? pots.Choices[(int)(Age / 1.5) % pots.Choices.Length].Key : _settings[pots.Key], Age) : null);
 
         // under them, from the right: what makes the seed, then the code, and what to know (an error first)
         _stops.OwnAt(rows);

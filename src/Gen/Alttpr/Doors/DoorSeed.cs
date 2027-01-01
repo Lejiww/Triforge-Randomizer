@@ -24,7 +24,9 @@ internal sealed class DoorSeed
 
         _world = new World(wishes);
         _links = new Links(_world, draws);
-        if (wishes.Mode == "inverted")
+        if (wishes.Shuffle == World.Vanilla)
+            _links.LinkVanilla();
+        else if (wishes.Mode == "inverted")
             _links.LinkInvertedEntrances();
         else
             _links.LinkEntrances();
@@ -46,6 +48,8 @@ internal sealed class DoorSeed
             ["Entrances"] = new JsonArray(_links.Log.Select(l => new JsonObject { ["entrance"] = l.Entrance, ["exit"] = l.Exit, ["direction"] = l.Direction }).ToArray()),
             ["Light World"] = new JsonObject(), ["Dark World"] = new JsonObject(), ["Caves"] = new JsonObject(),
         };
+        if (_world.Shuffle == World.Vanilla)
+            told.Remove("Entrances");
         foreach (var dungeon in _world.Dungeons)
             told[dungeon.Name] = new JsonObject();
         foreach (var place in _world.GetLocations())
@@ -55,7 +59,8 @@ internal sealed class DoorSeed
                 RegionType.LightWorld => "Light World", RegionType.DarkWorld => "Dark World", RegionType.Cave => "Caves", _ => place.ParentRegion.Dungeon?.Name ?? "Other Locations",
             };
             told[part] ??= new JsonObject();
-            told[part][place.Name] = place.Item?.Name ?? "Nothing";
+            if (!place.IsPot || place.Item?.Name != "Nothing")
+                told[part][place.Name] = place.Item?.Name ?? "Nothing";
         }
         told["Special"] = new JsonObject { ["Misery Mire"] = _world.Medallions.Mire, ["Turtle Rock"] = _world.Medallions.TurtleRock };
         var shops = new JsonArray();

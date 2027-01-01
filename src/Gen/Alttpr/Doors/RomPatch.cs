@@ -100,6 +100,8 @@ internal sealed partial class RomPatch
             }
         if (world.Keysanity)
             Byte(0x155C9, draws.One(musics));
+        foreach (var (at, bytes) in Pots.Written(world))
+            Bytes(at, bytes.Select(b => (int)b).ToArray());
     }
 
     // (exits that cannot be reached from another: the original corrects no offset there)
@@ -112,7 +114,7 @@ internal sealed partial class RomPatch
 
     private void WriteWays()
     {
-        bool moved = world.Shuffle is not ("simple" or "restricted");
+        bool moved = world.Shuffle is not ("simple" or "restricted" or World.Vanilla);
         foreach (var exit in world.Regions.SelectMany(r => r.Exits))
             if (exit.Target is not { } way)
                 continue;
@@ -328,7 +330,7 @@ internal sealed partial class RomPatch
         Byte(0x180167, world.TreasureHuntCount % 256);
         Byte(0x180194, 1);
         Bytes(0x180213, [0x00, 0x01]);
-        Byte(0x180211, 0x06);
+        Byte(0x180211, world.Shuffle == World.Vanilla ? 4 : 6);   // (its kind: the items, the doors)
 
         Byte(0x1800A2, 0x01);
         Byte(0x180169, inverted ? 0x02 : 0x01);
@@ -371,12 +373,13 @@ internal sealed partial class RomPatch
         Byte(0x18008A, 0x01);
 
         // the keys, maps and compasses found anywhere: said, shown on the map and in the menu
-        Byte(0x18016A, keysanity ? 0xFF : 0x00);
-        Flag(0x18003B, keysanity);
-        Flag(0x18003C, keysanity);
-        Byte(0x180045, keysanity ? 0x0F : 0x00);
-        Word(0x18017A, keysanity ? Revealed("Green Pendant") : 0);
-        Word(0x18017C, keysanity ? Revealed("Crystal 5") | Revealed("Crystal 6") : 0);
+        bool maps = keysanity || world.Wishes.WildMaps, keys = world.Wishes.WildKeys;   // (the maps, the compasses, the small keys may leave their dungeons)
+        Byte(0x18016A, keysanity ? 0xFF : maps ? keys ? 0x17 : 0x16 : 0x00);
+        Flag(0x18003B, maps);
+        Flag(0x18003C, maps);
+        Byte(0x180045, keysanity ? 0x0F : maps ? keys ? 0x0D : 0x0C : 0x00);
+        Word(0x18017A, maps ? Revealed("Green Pendant") : 0);
+        Word(0x18017C, maps ? Revealed("Crystal 5") | Revealed("Crystal 6") : 0);
 
         // one key for all, and a bow that spends rupees
         Flag(0x180172, retro);
@@ -415,7 +418,7 @@ internal sealed partial class RomPatch
 
         Flag(0x18003D, world.SwampPatchRequired);
         Bytes(0x02F539, world.PowderPatchRequired ? [0xEA, 0xEA, 0xEA, 0xEA, 0xEA] : [0xAD, 0xBF, 0x0A, 0xF0, 0x4F]);
-        if (world.Shuffle != "simple" || inverted)   // the smith follows into caves of several ways
+        if (world.Shuffle is not ("simple" or World.Vanilla) || inverted)   // the smith follows into caves of several ways
             Byte(0x18004C, 0x01);
         Byte(0x4E3BB, world.Location("Tower of Hera - Basement Cage").Item?.Name == "Small Key (Tower of Hera)" ? 0xE4 : 0xEB);
         _save.OpenTurtleRock();

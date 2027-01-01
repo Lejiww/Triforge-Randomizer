@@ -6,7 +6,8 @@ internal sealed record Difficulty(int Swords, int Shields, int Armors, int Bows,
 
 /// <summary>The settings this randomizer is given, in its own words.</summary>
 internal sealed record Wishes(string Mode, string Shuffle, string Accessibility, string Swords, string Goal, string Pool, string Functionality, int CrystalsForGanon,
-    int CrystalsForTower, bool Retro = false, bool Keysanity = false, string Bosses = "none", bool Hints = false, bool ItemCounter = false, bool FastRom = true);
+    int CrystalsForTower, bool Retro = false, bool Keysanity = false, string Bosses = "none", bool Hints = false, bool ItemCounter = false, bool FastRom = true,
+    string Pots = "off", bool WildMaps = false, bool WildKeys = false);
 
 /// <summary>The world a seed is made of: its regions, the ways between them, what lies there.</summary>
 internal sealed class World
@@ -40,6 +41,7 @@ internal sealed class World
             upgrades.Wares[1] = new("Arrow Upgrade (+5)", 100, 7);
         foreach (var plan in Mode == "inverted" ? DungeonPlans.Inverted : DungeonPlans.Normal)
             Dungeons.Add(new Dungeon(plan, this));
+        Alttpr.Doors.Pots.Add(this);
     }
 
     private static readonly (string Item, int Price)[] s_plain = [("Red Potion", 150), ("Small Heart", 10), ("Bombs (10)", 50)],
@@ -88,6 +90,8 @@ internal sealed class World
 
     /// <summary>What is of the light for sure, when it is not all known.</summary>
     public HashSet<Region> SurelyLight { get; set; }
+    /// <summary>The shuffle that leaves every door where it is.</summary>
+    public const string Vanilla = "vanilla";
     public string Mode => Wishes.Mode;
     public string Shuffle => Wishes.Shuffle;
     public string Accessibility => Wishes.Accessibility;
@@ -96,6 +100,12 @@ internal sealed class World
     public string Functionality => Wishes.Functionality;
     public bool Retro => Wishes.Retro;
     public bool Keysanity => Wishes.Keysanity;
+
+    /// <summary>An item of a dungeon that may be anywhere.</summary>
+    public bool IsWild(Item item) => Keysanity || (item.IsMap || item.IsCompass) && Wishes.WildMaps || item.Type == "SmallKey" && Wishes.WildKeys;
+
+    /// <summary>The keys of the pots are to be found, as the chests' are.</summary>
+    public bool KeysOfPots => Alttpr.Doors.Pots.HasKeys(Wishes.Pots);
     public int CrystalsNeededForGanon => Wishes.CrystalsForGanon;
     public int CrystalsNeededForGt => Wishes.CrystalsForTower;
 
@@ -189,6 +199,10 @@ internal sealed class World
         _all = null;
     }
 
+    public IEnumerable<Entrance> Entrances => _entrances.Values;
+
+    public void Add(Entrance entrance) => _entrances.TryAdd(entrance.Name, entrance);
+
     public Shop Add(Shop shop)
     {
         shop.Region.Shop = shop;
@@ -236,7 +250,7 @@ internal sealed class World
     public State GetAllState(bool keys = false)
     {
         var state = new State(this);
-        foreach (var item in keys ? ItemPool.Concat(Item.Of(s_keys)) : ItemPool)
+        foreach (var item in keys ? ItemPool.Concat(Item.Of(s_keys)).Concat(KeysOfPots ? Item.Of(Alttpr.Doors.Pots.Keys.Keys.SelectMany(Alttpr.Doors.Pots.KeysOf)) : []) : ItemPool)
             state.CollectOfPool(item);
         state.SweepForEvents();
         return state;

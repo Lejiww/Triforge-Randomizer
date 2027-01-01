@@ -104,7 +104,7 @@ internal sealed class SiteSeed
     private void Make(Dice dice)
     {
         Open(dice);
-        if (!_customizer && World.Text("entrances") != "none")
+        if (!_customizer && (World.Text("entrances") != "none" || PotsAsked != Doors.Pots.Off))
         {
             MakeDoors(dice);
             return;
@@ -184,6 +184,9 @@ internal sealed class SiteSeed
         Rom.Log.AddRange(new Foes.Enemizer(GameRom.Player, Rom.Log, seed, new(enemies, damage, health, pots == "on", bosses, lairs, thief)).Log);
     }
 
+    /// <summary>The pots of the world that are places of the seed (<see cref="Doors.Pots.Of"/>); the site has no such thing.</summary>
+    private string PotsAsked => Asked("pots", Doors.Pots.Off) as string ?? Doors.Pots.Off;
+
     private Doors.Wishes DoorWishes()
     {
         static string Known(string word, params (string Ours, string Its)[] words) =>
@@ -192,14 +195,15 @@ internal sealed class SiteSeed
         string As(string setting, params string[] known) => Known(World.Text(setting), known.Select(k => (k, k)).ToArray());
         string mode = (string)Asked("mode", "standard"), bosses = World.Text("enemizer.bossShuffle");
         return new(mode is "open" or "inverted" ? mode : mode == "retro" ? "open" : "standard",
-            As("entrances", "simple", "restricted", "full", "crossed", "insanity"), As("accessibility", "items", "locations", "none"),
+            World.Text("entrances") == "none" ? Doors.World.Vanilla : As("entrances", "simple", "restricted", "full", "crossed", "insanity"), As("accessibility", "items", "locations", "none"),
             Known(World.Text("mode.weapons"), ("randomized", "random"), ("assured", "assured"), ("vanilla", "vanilla"), ("swordless", "swordless")),
             Known(World.Text("goal"), ("ganon", "ganon"), ("fast_ganon", "crystals"), ("dungeons", "dungeons"), ("pedestal", "pedestal"),
                 ("triforce-hunt", "triforcehunt"), ("ganonhunt", "ganonhunt"), ("completionist", "completionist")),
             As("item.pool", "normal", "hard", "expert"), As("item.functionality", "normal", "hard", "expert"),
             Crystals(World.Setting("crystals.ganon")), Crystals(World.Setting("crystals.tower")), mode == "retro", World.Text("dungeonItems") == "full",
             bosses == "none" ? bosses : Known(bosses, ("simple", "basic"), ("full", "normal"), ("random", "chaos")), World.Text("spoil.Hints") == "on",
-            World.Setting("rom.hudItemCounter") is true, World.Setting("fastrom") is not false);
+            World.Setting("rom.hudItemCounter") is true, World.Setting("fastrom") is not false, PotsAsked,
+            PotsAsked != Doors.Pots.Off && World.Text("dungeonItems") is "mc" or "mcs", PotsAsked != Doors.Pots.Off && World.Text("dungeonItems") == "mcs");
     }
 
     /// <summary>With its entrances shuffled: another randomizer makes it, asked in its own words.</summary>
@@ -227,6 +231,8 @@ internal sealed class SiteSeed
         Sign();
         var spoiler = doors.Spoiler;
         (spoiler["meta"]["build"], spoiler["meta"]["logic"]) = (Alttpr.Spoiler.Build, "er-no-glitches-31.1");
+        if (wishes.Shuffle == Doors.World.Vanilla)
+            (spoiler["meta"]["shuffle"], spoiler["meta"]["logic"]) = ("none", "NoGlitches");
         if (spoiler["Bosses"] is JsonObject held)
             WorldMaker.SetBosses(World, held);
         Tell(spoiler, dice);

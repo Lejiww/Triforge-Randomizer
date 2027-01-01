@@ -98,6 +98,7 @@ internal static class ComfortOptions
             Pick(Screen, "messages", "Messages of other players", "In a game played with others, at the bottom left.", "Mine",
                 new("Mine", "Mine only", "What you find for the others, what they find for you, what is said, and hints."),
                 new("All", "All of them", "Also what the others find for each other, and who comes and goes."), new("None", "None", "Only the items given to you.")),
+            OnOff(Screen, "pot_marks", "Stars on the pots", "In a seed that shuffles the pots, a star turns on each pot not opened yet.", true),
             OnOff(Screen, "no_dialogues", "Skip the texts", "People, signs, items found: their texts are skipped. Those that ask something still show, and a seed of ALttPR or of Archipelago shows its own.", true),
             OnOff(Screen, "tracker", "Automatic tracker", "The map of what is left, kept by the game: the places opened, the items glimpsed, the prizes seen. It never reads the seed: \"?\" is what you have not seen yet. The left trigger or the Tab key opens it (Change buttons, in Triforge's options, gives it another).", true),
 

@@ -25,6 +25,8 @@ internal static class Race
         yield return (RomImage.Chests, chests.SelectMany(at => new[] { rom[at], rom[at + 1] }).Concat(Ciphered(chests.Select(at => at + 2))).ToArray());
         foreach (int table in new[] { Alone, Others })
             yield return (table, Ciphered(Enumerable.Range(table, TableSize)));
+        if (log.Any(written => written.At == Doors.Pots.Table))
+            yield return (Doors.Pots.Table, Ciphered(Enumerable.Range(Doors.Pots.Table, Doors.Pots.TableSize)));
         yield return (IsCiphered, new byte[] { 1, 0 });
         yield return (Key, key);
     }

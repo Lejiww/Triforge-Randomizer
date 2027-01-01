@@ -52,7 +52,7 @@ internal sealed class AlttprMaker : SeedMaker
     private static (ulong Start, string Hash) Identity(OptionSet settings, int[] code)
     {
         var said = new StringBuilder(AlttprSeeds.Id).Append(Version);
-        foreach (var option in settings.Options.Where(o => !o.Kept && !o.Label))
+        foreach (var option in settings.Options.Where(o => !o.Kept && !o.Label && !(o.Later && settings[o.Key] == o.Default)))
             said.Append('|').Append(option.Key).Append('=').Append(settings[option.Key]);
         var digest = SHA256.HashData(Encoding.UTF8.GetBytes(said.Append('|').AppendJoin(',', code).ToString()));
         return (BitConverter.ToUInt64(digest, 0), Letters(BitConverter.ToUInt64(digest, 8)));
@@ -80,6 +80,8 @@ internal sealed class AlttprMaker : SeedMaker
             },
             ["pseudoboots"] = settings.On("pseudoboots"), ["allow_quickswap"] = settings.On("allow_quickswap"),
         };
+        if (custom == null && settings["pots"] != Alttpr.Doors.Pots.Off)
+            (asked["pots"], ((JsonObject)asked["enemizer"])["pot_shuffle"]) = (settings["pots"], "off");
         foreach (string said in new[] { "name", "notes" }.Where(k => settings[k].Length > 0))
             asked[said] = settings[said];
         if (Option.Count(settings["override_start_screen"]) > 0)

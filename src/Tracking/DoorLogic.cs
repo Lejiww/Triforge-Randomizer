@@ -20,7 +20,7 @@ using World = Randomizer.Alttpr.Doors.World;
 namespace Randomizer.Tracking;
 
 /// <summary>
-/// Where Link can go in a seed of alttpr.com whose doors were shuffled: by the rules of the randomizer the site gives those to.
+/// Where Link can go in a seed of alttpr.com whose doors, or whose pots, were shuffled: by the rules of the randomizer the site gives the doors to.
 /// As for Archipelago's, its world is made twice from what the player knows, the rest as the worst it can be, then the best.
 /// </summary>
 internal sealed class DoorLogic : Logic
@@ -61,10 +61,17 @@ internal sealed class KnownDoors
         int Crystals(int count) => rules.GanonCrystalsHidden ? guess == Guess.Worst ? 7 : 0 : count;
         World = new World(wishes with { CrystalsForGanon = Crystals(rules.GanonCrystals), CrystalsForTower = Crystals(rules.TowerCrystals) }, guess);
         var draws = new Draws(new Gen.Rng(1));
-        new Alttpr.Doors.Links(World, draws).ConnectFixed();
+        var links = new Alttpr.Doors.Links(World, draws);
+        if (record.Entrances == null)
+            links.LinkVanilla();
+        else
+            links.ConnectFixed();
         Ways = new Ways(record, logic, new(World.Regions.SelectMany(r => r.Exits).Select(e => (e.Name, e.ParentRegion.Name, e.ConnectedRegion?.Name)).ToList(),
             World.Regions.Select(r => r.Name).ToHashSet(), World.Regions.Where(r => r.Type == RegionType.Dungeon).Select(r => r.Name).ToHashSet()));
-        Mix(logic, sight);
+        if (record.Entrances == null)
+            Leave();
+        else
+            Mix(logic, sight);
         World.MarkWorlds();
         var pool = new Pool(World, draws, null);
         pool.Events();
@@ -94,7 +101,7 @@ internal sealed class KnownDoors
     public bool Opens(string door) => Ways.Mixed.Contains(door) && World.Entrance(door).CanReach(State);
 
     private Entrance CaveOf(string place) => _record.TakeAnys.Find(t => t.Name == place) is { } cave && _doors.Contains(cave.Door - 1)
-        && Ways.Mixed.FirstOrDefault(d => Ways.CaveOf(d) == cave) is { } door ? World.Entrance(door) : null;
+        && Ways.Doors.FirstOrDefault(d => Ways.CaveOf(d) == cave) is { } door ? World.Entrance(door) : null;
 
     // ---- the doors ------------------------------------------------------------------------------------------------------
     // Those gone through lead where they do. The others, at worst, lead nowhere; at best, to every place whose door was
@@ -131,7 +138,10 @@ internal sealed class KnownDoors
             way.Connect(to);
 
         foreach (string door in Ways.Mixed)
-            World.Entrance(door).Connect(inside.TryGetValue(door, out string to) ? World.Region(Ways.RegionOf(to)) : caves.TryGetValue(door, out var cave) ? CaveMade(cave, true) : unseen);
+            if (inside.TryGetValue(door, out string to))
+                World.Entrance(door).Connect(World.Region(Ways.RegionOf(to)), target: Alttpr.Doors.Doors.ExitIds.TryGetValue(to, out var exit) ? exit.Room : null);   // (by this side of it)
+            else
+                World.Entrance(door).Connect(caves.TryGetValue(door, out var cave) ? CaveMade(cave, true) : unseen);
         foreach (string way in Ways.Out)
             World.Entrance(way).Connect(outside.TryGetValue(way, out string door) ? World.Entrance(door).ParentRegion : unseen);
         foreach (var way in World.Regions.SelectMany(r => r.Exits).Where(e => e.ConnectedRegion == null))
@@ -146,6 +156,30 @@ internal sealed class KnownDoors
             (false, false) => false,
             _ => World.Guess == Guess.Best,
         };
+    }
+
+    // Every door where the game has it, but those of the caves of choice: nobody knows which they are before going in.
+    private void Leave()
+    {
+        var unseen = new Region(World.Unseen, RegionType.Cave, "");
+        World.Add(unseen);
+        foreach (var cave in _record.TakeAnys)
+        {
+            bool found = _doors.Contains(cave.Door - 1);
+            var region = CaveMade(cave, found);
+            if (found && Ways.Doors.FirstOrDefault(d => Ways.CaveOf(d) == cave) is { } door)
+            {
+                World.Entrance(door).Disconnect();
+                World.Entrance(door).Connect(region);
+            }
+            else
+            {
+                unseen.Exits.Add(new Entrance("Unseen: " + cave.Name, unseen));
+                unseen.Exits[^1].Connect(region);
+            }
+        }
+        World.OpenUnseen(World.Guess == Guess.Best);
+        World.SwampPatchRequired = false;
     }
 
     // ---- the shops ------------------------------------------------------------------------------------------------------
